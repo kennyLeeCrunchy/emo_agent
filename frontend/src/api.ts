@@ -6,6 +6,7 @@ import type {
   AnalysisResponse,
   HealthResponse,
   MemorySummaryResponse,
+  MemoryTrend,
   SessionDetailResponse,
   SessionRecord
 } from "./types";
@@ -114,13 +115,84 @@ export async function fetchMemorySummary(userId: string, sessionId?: string): Pr
   return data;
 }
 
+export interface MemoryWritePayload {
+  kind: "emotion_event" | "trigger" | "preference" | "summary";
+  content: string;
+  emotion?: string;
+  source?: string;
+  session_id?: string;
+  triggers?: string[];
+  confidence?: number;
+}
+
+const memoryWriteErrorCopy: Record<string, string> = {
+  memory_content_required: "内容不能为空",
+  invalid_memory_kind: "记忆类型不被支持",
+  session_forbidden: "当前会话无法关联这条记录",
+  preference_requires_confirmation: "偏好需要确认后才能保存"
+};
+
+export async function writeMemoryEvent(userId: string, payload: MemoryWritePayload): Promise<void> {
+  const response = await fetch("/api/memory/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, ...payload })
+  });
+  let data: { ok?: boolean; error?: string; message?: string };
+  try {
+    data = await response.json() as typeof data;
+  } catch {
+    throw new Error("记忆服务暂时不可用，请确认后端已启动后重试");
+  }
+  if (!response.ok || !data.ok) {
+    throw new Error(memoryWriteErrorCopy[data.error || ""] || data.message || "这条记录没有保存成功，请稍后重试");
+  }
+}
+
+export interface DeletedMemoryCounts {
+  sessions: number;
+  events: number;
+  preferences: number;
+}
+
+export async function deleteUserMemory(userId: string): Promise<DeletedMemoryCounts> {
+  const response = await fetch(`/api/memory?user_id=${encodeURIComponent(userId)}`, { method: "DELETE" });
+  let data: { ok?: boolean; deleted?: DeletedMemoryCounts };
+  try {
+    data = await response.json() as typeof data;
+  } catch {
+    throw new Error("记忆服务暂时不可用，请确认后端已启动后重试");
+  }
+  if (!response.ok || !data.ok) throw new Error("清空失败，请确认后端服务正常后重试");
+  return data.deleted || { sessions: 0, events: 0, preferences: 0 };
+}
+
+export async function fetchEmotionTrend(userId: string, range: "week" | "month"): Promise<MemoryTrend> {
+  const query = new URLSearchParams({ user_id: userId, scope: "memory", range });
+  const response = await fetch(`/api/emotion/curve?${query.toString()}`);
+  let data: { ok?: boolean } & Partial<MemoryTrend> & { error?: string };
+  try {
+    data = await response.json() as typeof data;
+  } catch {
+    throw new Error("趋势数据暂时不可用，请稍后重试");
+  }
+  if (!response.ok || !data.ok) throw new Error("趋势数据暂时不可用，请稍后重试");
+  return data as MemoryTrend;
+}
+
 export async function chatWithAgent(payload: AgentChatRequest): Promise<AgentChatResponse> {
   const response = await fetch("/api/agent/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-  const data = await response.json() as AgentChatResponse & { message?: string };
+  let data: AgentChatResponse & { message?: string };
+  try {
+    data = await response.json() as typeof data;
+  } catch {
+    // Proxy or crashed backend may return an empty/HTML body.
+    throw new Error("文字陪伴服务暂时不可用，请确认后端已启动后重试");
+  }
   if (!response.ok || !data.ok) throw new Error(data.message || "文字陪伴服务暂时不可用");
   return data;
 }

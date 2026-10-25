@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock3,
+  CloudRain,
   FileAudio,
   HeartHandshake,
   LoaderCircle,
@@ -15,16 +16,20 @@ import {
   MicOff,
   Music2,
   NotebookPen,
+  Pause,
+  Play,
   Plus,
   Send,
   Sparkles,
   Trash2,
+  Trees,
   Upload,
   UserRound,
+  Volume2,
   Waves,
   Wind
 } from "lucide-react";
-import { analyzeAudioBlob, chatWithAgent, deleteSession, fetchMemorySummary, fetchSession, listSessions, streamAgentChat } from "./api";
+import { analyzeAudioBlob, chatWithAgent, deleteSession, deleteUserMemory, fetchEmotionTrend, fetchHealth, fetchMemorySummary, fetchSession, listSessions, streamAgentChat, writeMemoryEvent } from "./api";
 import { emotionInfo, formatPercent } from "./emotions";
 import {
   ACCEPTED_AUDIO_EXTENSIONS,
@@ -34,6 +39,7 @@ import {
   explainRecordingUnavailable,
   extensionForMimeType
 } from "./recording";
+import { ambientNoise, type NoiseScene } from "./whiteNoise";
 import type {
   AgentToolCall,
   AnalysisResponse,
@@ -73,6 +79,36 @@ const quickEmotions = [
   ["平静", "#8ba8dc"], ["开心", "#ffc670"], ["悲伤", "#788cc8"],
   ["焦虑", "#ffa064"], ["愤怒", "#e65a5a"], ["感动", "#c88cdc"], ["孤独", "#6482b4"]
 ];
+
+const noiseSceneMeta: Array<{ key: NoiseScene; label: string; icon: typeof CloudRain }> = [
+  { key: "rain", label: "雨声", icon: CloudRain },
+  { key: "waves", label: "海浪", icon: Waves },
+  { key: "forest", label: "森林", icon: Trees }
+];
+
+type UiToolAction =
+  | { type: "breathing" }
+  | { type: "noise-play"; scene: NoiseScene }
+  | { type: "noise-stop" }
+  | { type: "diary" };
+
+// Agent 通过 function calling 发出的界面指令；只放行白名单内的良性动作。
+function uiActionForTool(name: string, args?: Record<string, unknown>): UiToolAction | null {
+  if (name === "open_breathing_exercise") return { type: "breathing" };
+  if (name === "open_emotion_diary") return { type: "diary" };
+  if (name === "stop_ambient_noise") return { type: "noise-stop" };
+  if (name === "play_ambient_noise") {
+    const scene = String((args as { scene?: unknown } | undefined)?.scene || "");
+    if (scene === "rain" || scene === "waves" || scene === "forest") return { type: "noise-play", scene };
+  }
+  return null;
+}
+
+const BREATH_PHASES = [
+  { key: "in", label: "吸气", seconds: 4, from: 0.55, to: 1 },
+  { key: "hold", label: "屏息", seconds: 7, from: 1, to: 1 },
+  { key: "out", label: "呼气", seconds: 8, from: 1, to: 0.55 }
+] as const;
 
 function nowTime() {
   return new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
@@ -282,6 +318,75 @@ function Avatar({ role }: { role: "user" | "ai" }) {
   );
 }
 
+function BreathingDialog({ onClose }: { onClose: () => void }) {
+  const [running, setRunning] = useState(true);
+  const [phaseIndex, setPhaseIndex] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [remaining, setRemaining] = useState<number>(BREATH_PHASES[0].seconds);
+  const [cycles, setCycles] = useState(0);
+  const progressRef = useRef(0);
+  const phase = BREATH_PHASES[phaseIndex];
+
+  useEffect(() => {
+    if (!running) return;
+    const startedAt = performance.now() - progressRef.current * phase.seconds * 1000;
+    const timer = window.setInterval(() => {
+      const elapsed = (performance.now() - startedAt) / 1000;
+      if (elapsed >= phase.seconds) {
+        progressRef.current = 0;
+        setProgress(0);
+        if (phaseIndex === BREATH_PHASES.length - 1) setCycles((current) => current + 1);
+        setPhaseIndex((phaseIndex + 1) % BREATH_PHASES.length);
+        return;
+      }
+      const fraction = elapsed / phase.seconds;
+      progressRef.current = fraction;
+      setProgress(fraction);
+      setRemaining(Math.max(1, Math.ceil(phase.seconds - elapsed)));
+    }, 120);
+    return () => window.clearInterval(timer);
+  }, [running, phaseIndex, phase.seconds]);
+
+  const eased = progress * progress * (3 - 2 * progress);
+  const scale = phase.from + (phase.to - phase.from) * eased;
+
+  function reset() {
+    progressRef.current = 0;
+    setProgress(0);
+    setPhaseIndex(0);
+    setRemaining(BREATH_PHASES[0].seconds);
+    setCycles(0);
+    setRunning(true);
+  }
+
+  return (
+    <div className="dialog-backdrop" onMouseDown={(event) => {
+      if (event.currentTarget === event.target) onClose();
+    }}>
+      <section className="breath-dialog" role="dialog" aria-modal="true" aria-labelledby="breath-dialog-title">
+        <div className="dialog-copy">
+          <h2 id="breath-dialog-title">4-7-8 放松呼吸</h2>
+          <p>跟着圆的节奏：吸气 4 秒、屏息 7 秒、呼气 8 秒。做上几轮，让呼吸慢慢慢下来。</p>
+        </div>
+        <div className="breath-stage">
+          <div className="breath-circle" style={{ transform: `scale(${scale.toFixed(3)})` }} />
+        </div>
+        <div className="breath-phase">
+          <strong>{phase.label}</strong>
+          <small>剩余 {remaining} 秒 · 已完成 {cycles} 轮</small>
+        </div>
+        <div className="dialog-actions">
+          <button className="dialog-cancel" onClick={reset}>重新开始</button>
+          <button className="dialog-cancel" onClick={() => setRunning((current) => !current)}>
+            {running ? <><Pause size={13} />暂停</> : <><Play size={13} />继续</>}
+          </button>
+          <button className="dialog-confirm soft-confirm" onClick={onClose} autoFocus>完成</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -289,10 +394,17 @@ export default function App() {
   const chunksRef = useRef<Blob[]>([]);
   const audioUrlsRef = useRef<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // Streaming should follow the newest message only while the user keeps the
+  // list near the bottom; scrolling up to read history must not be yanked back.
+  const stickToBottomRef = useRef(true);
+  // Latest session id across renders, so in-flight requests can tell whether
+  // the user has switched conversations while they were generating.
+  const activeSessionRef = useRef("");
   const [userId] = useState(getLocalUserId);
   const [uiState, setUiState] = useState<UiState>("idle");
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState("");
+  const [backendOnline, setBackendOnline] = useState(true);
   const [inputText, setInputText] = useState("");
   const [isChatting, setIsChatting] = useState(false);
   const [sessionId, setSessionId] = useState("");
@@ -302,6 +414,21 @@ export default function App() {
   const [pendingDelete, setPendingDelete] = useState<SessionRecord | null>(null);
   const [isDeletingSession, setIsDeletingSession] = useState(false);
   const [notice, setNotice] = useState("");
+  const [breathOpen, setBreathOpen] = useState(false);
+  const [noisePanelOpen, setNoisePanelOpen] = useState(false);
+  const [noiseScene, setNoiseScene] = useState<NoiseScene | null>(null);
+  const [noiseVolume, setNoiseVolume] = useState(0.6);
+  const [diaryOpen, setDiaryOpen] = useState(false);
+  const [diaryText, setDiaryText] = useState("");
+  const [diaryEmotion, setDiaryEmotion] = useState<string | null>(null);
+  const [isSavingDiary, setIsSavingDiary] = useState(false);
+  const [diaryError, setDiaryError] = useState("");
+  const [pendingClearMemory, setPendingClearMemory] = useState(false);
+  const [isClearingMemory, setIsClearingMemory] = useState(false);
+  const [clearMemoryError, setClearMemoryError] = useState("");
+  const [trendRange, setTrendRange] = useState<"week" | "month">("month");
+  const [isLoadingTrend, setIsLoadingTrend] = useState(false);
+  const [trendError, setTrendError] = useState("");
   // A selected quick label intentionally takes precedence over the latest
   // automatic prediction until the user clicks the same label again.
   const [manualEmotion, setManualEmotion] = useState<string | null>(null);
@@ -325,8 +452,22 @@ export default function App() {
   ] as const, [analysis.audio_confidence, analysis.text_confidence, analysis.fusion_confidence]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (!stickToBottomRef.current) return;
+    messagesEndRef.current?.scrollIntoView({ behavior: isChatting ? "auto" : "smooth" });
+  }, [messages, isChatting]);
+
+  useEffect(() => {
+    activeSessionRef.current = sessionId;
+  }, [sessionId]);
+
+  useEffect(() => {
+    const checkHealth = () => {
+      fetchHealth().then(() => setBackendOnline(true)).catch(() => setBackendOnline(false));
+    };
+    void checkHealth();
+    window.addEventListener("focus", checkHealth);
+    return () => window.removeEventListener("focus", checkHealth);
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -347,6 +488,7 @@ export default function App() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     audioUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     audioUrlsRef.current.clear();
+    ambientNoise.stop();
   }, []);
 
   useEffect(() => {
@@ -356,17 +498,21 @@ export default function App() {
   }, [notice]);
 
   useEffect(() => {
-    if (!pendingDelete) return;
+    if (!pendingDelete && !pendingClearMemory && !diaryOpen && !breathOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isDeletingSession) setPendingDelete(null);
+      if (event.key !== "Escape") return;
+      if (pendingDelete && !isDeletingSession) setPendingDelete(null);
+      else if (pendingClearMemory && !isClearingMemory) setPendingClearMemory(false);
+      else if (diaryOpen && !isSavingDiary) setDiaryOpen(false);
+      else if (breathOpen) setBreathOpen(false);
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pendingDelete, isDeletingSession]);
+  }, [pendingDelete, isDeletingSession, pendingClearMemory, isClearingMemory, diaryOpen, isSavingDiary, breathOpen]);
 
-  async function refreshMemory(activeSessionId = sessionId) {
+  async function refreshMemory(targetSessionId?: string) {
     try {
-      setMemorySummary(await fetchMemorySummary(userId, activeSessionId || undefined));
+      setMemorySummary(await fetchMemorySummary(userId, (targetSessionId ?? activeSessionRef.current) || undefined));
     } catch (loadError) {
       console.warn("记忆摘要加载失败", loadError);
     }
@@ -381,7 +527,133 @@ export default function App() {
   }
 
   function toggleManualEmotion(label: string) {
-    setManualEmotion((current) => current === label ? null : label);
+    const next = manualEmotion === label ? null : label;
+    setManualEmotion(next);
+    if (!next) return;
+    // 快速标记是用户明确的情绪表达，作为长期事件写入本地记忆库。
+    void writeMemoryEvent(userId, {
+      kind: "emotion_event",
+      content: `我标记此刻的情绪为「${next}」`,
+      emotion: next,
+      source: "quick_mark",
+      session_id: sessionId || undefined
+    })
+      .then(() => refreshMemory())
+      .catch((markError) => console.warn("快速标记写入记忆失败", markError));
+  }
+
+  function toggleNoiseScene(scene: NoiseScene) {
+    if (noiseScene === scene) {
+      ambientNoise.stop();
+      setNoiseScene(null);
+      return;
+    }
+    setNoiseScene(scene);
+    ambientNoise.play(scene).catch((playError) => {
+      console.warn("白噪音播放失败", playError);
+      setNoiseScene(null);
+      setNotice("当前浏览器无法播放白噪音");
+    });
+  }
+
+  function runUiToolAction(action: UiToolAction) {
+    if (action.type === "breathing") {
+      setBreathOpen(true);
+    } else if (action.type === "noise-play") {
+      setNoisePanelOpen(true);
+      if (noiseScene === action.scene) return;
+      setNoiseScene(action.scene);
+      ambientNoise.play(action.scene).catch((playError) => {
+        console.warn("白噪音播放失败", playError);
+        setNoiseScene(null);
+        setNotice("当前浏览器无法播放白噪音");
+      });
+    } else if (action.type === "noise-stop") {
+      ambientNoise.stop();
+      setNoiseScene(null);
+    } else if (action.type === "diary") {
+      openDiary();
+    }
+  }
+
+  function applyUiToolCalls(toolCalls: AgentToolCall[]) {
+    for (const call of toolCalls) {
+      const action = uiActionForTool(call.name, call.arguments);
+      if (action) runUiToolAction(action);
+    }
+  }
+
+  function changeNoiseVolume(value: number) {
+    setNoiseVolume(value);
+    ambientNoise.setVolume(value);
+  }
+
+  function openDiary() {
+    setDiaryText("");
+    setDiaryEmotion(currentEmotion);
+    setDiaryError("");
+    setDiaryOpen(true);
+  }
+
+  async function submitDiary() {
+    const content = diaryText.trim();
+    if (!content || isSavingDiary) return;
+    setIsSavingDiary(true);
+    setDiaryError("");
+    try {
+      await writeMemoryEvent(userId, {
+        kind: "emotion_event",
+        content,
+        emotion: diaryEmotion || currentEmotion,
+        source: "emotion_diary",
+        session_id: sessionId || undefined
+      });
+      setDiaryOpen(false);
+      setDiaryText("");
+      setNotice("这篇日记已存入本地长期记忆");
+      void refreshMemory();
+    } catch (saveError) {
+      console.error("情绪日记保存失败", saveError);
+      setDiaryError((saveError as Error).message || "保存失败，请稍后重试");
+    } finally {
+      setIsSavingDiary(false);
+    }
+  }
+
+  async function switchTrendRange(range: "week" | "month") {
+    if (range === trendRange || isLoadingTrend) return;
+    setTrendRange(range);
+    setIsLoadingTrend(true);
+    setTrendError("");
+    try {
+      const trend = await fetchEmotionTrend(userId, range);
+      setMemorySummary((previous) => previous
+        ? { ...previous, long_term: { ...previous.long_term, trend } }
+        : previous);
+    } catch (loadError) {
+      console.warn("趋势范围切换失败", loadError);
+      setTrendError("这个范围的趋势暂时拿不到，请稍后重试");
+    } finally {
+      setIsLoadingTrend(false);
+    }
+  }
+
+  async function confirmClearMemory() {
+    if (isClearingMemory) return;
+    setIsClearingMemory(true);
+    setClearMemoryError("");
+    try {
+      const counts = await deleteUserMemory(userId);
+      setPendingClearMemory(false);
+      startNewSession();
+      void refreshSessions();
+      setNotice(`已清空长期记忆：${counts.events} 条事件 · ${counts.preferences} 条偏好 · ${counts.sessions} 个会话`);
+    } catch (clearError) {
+      console.error("清空记忆失败", clearError);
+      setClearMemoryError((clearError as Error).message || "清空失败，请确认后端服务正常后重试");
+    } finally {
+      setIsClearingMemory(false);
+    }
   }
 
   async function loadSession(nextSessionId: string) {
@@ -445,14 +717,20 @@ export default function App() {
     const transcript = data.analysis?.asr_text || "我上传了一段语音。";
     const response = data.agent_feedback?.companion_response || "我已经听见了，也整理好了这段声音里的情绪线索。";
     const emotion = emotionInfo(data.analysis?.fusion_prediction).label;
-    setMessages((previous) => [
-      ...previous.map((message) => message.id === audioMessageId ? { ...message, text: transcript, emotion } : message),
-      { id: Date.now(), role: "ai", text: response, time: nowTime(), emotion }
-    ]);
+    setMessages((previous) => {
+      // The placeholder disappears if the user switched conversations while the
+      // analysis was running; never append result messages into that view.
+      if (!previous.some((message) => message.id === audioMessageId)) return previous;
+      return [
+        ...previous.map((message) => message.id === audioMessageId ? { ...message, text: transcript, emotion } : message),
+        { id: Date.now(), role: "ai", text: response, time: nowTime(), emotion }
+      ];
+    });
   }
 
   async function runAnalysis(blob: Blob, filename: string, previewUrl: string) {
     const audioMessageId = Date.now();
+    stickToBottomRef.current = true;
     setMessages((previous) => [
       ...previous,
       { id: audioMessageId, role: "user", text: "正在分析这段语音…", time: nowTime(), emotion: "分析中", audioUrl: previewUrl }
@@ -466,11 +744,18 @@ export default function App() {
         requestId: newRequestId()
       });
       const activeSessionId = data.session_id || sessionId;
-      if (activeSessionId) setSessionId(activeSessionId);
+      const sameView = activeSessionRef.current === sessionId;
+      if (sameView) {
+        if (activeSessionId) setSessionId(activeSessionId);
+        addAnalysisMessages(data, audioMessageId);
+        void Promise.all([refreshSessions(), refreshMemory(activeSessionId)]);
+      } else {
+        // Background completion for a conversation the user has left: refresh
+        // the sidebar, but keep the currently viewed session untouched.
+        void refreshSessions();
+      }
       setResult(data);
       setUiState("ready");
-      addAnalysisMessages(data, audioMessageId);
-      void Promise.all([refreshSessions(), refreshMemory(activeSessionId)]);
     } catch (analysisError) {
       const typedError = analysisError as Error & { technicalDetail?: string };
       console.error("音频分析异常", typedError.technicalDetail || typedError);
@@ -528,6 +813,8 @@ export default function App() {
     if (!text || isChatting) return;
     const userMessageId = Date.now();
     const assistantId = userMessageId + 1;
+    const startedSessionId = sessionId;
+    stickToBottomRef.current = true;
     const history = messages.map((message) => ({
       role: message.role === "ai" ? "assistant" as const : "user" as const,
       content: message.text
@@ -549,6 +836,7 @@ export default function App() {
       latest_analysis: analysis
     };
     let activeSessionId = sessionId;
+    let sameView = true;
     let streamedText = "";
     const updateAssistant = (nextText: string) => {
       setMessages((previous) => previous.map((message) => message.id === assistantId ? { ...message, text: nextText } : message));
@@ -567,14 +855,21 @@ export default function App() {
         streamedText += chunk;
         updateAssistant(streamedText);
       }, (event, toolEvent) => {
-        if (toolEvent.name !== "web_search") return;
-        if (event === "tool_start") updateSearchStatus("searching");
-        if (event === "tool_result") {
-          const results = Array.isArray(toolEvent.result?.results) ? toolEvent.result.results : [];
-          updateSearchStatus(toolEvent.result?.available ? "success" : "empty", results.length);
+        if (toolEvent.name === "web_search") {
+          if (event === "tool_start") updateSearchStatus("searching");
+          if (event === "tool_result") {
+            const results = Array.isArray(toolEvent.result?.results) ? toolEvent.result.results : [];
+            updateSearchStatus(toolEvent.result?.available ? "success" : "empty", results.length);
+          }
+          return;
+        }
+        if (event === "tool_start") {
+          const action = uiActionForTool(toolEvent.name, toolEvent.arguments);
+          if (action) runUiToolAction(action);
         }
       });
-      setSessionId(response.session_id);
+      sameView = activeSessionRef.current === startedSessionId;
+      if (sameView) setSessionId(response.session_id);
       activeSessionId = response.session_id;
       applySearchCalls(response.tool_calls || []);
       if (response.search_required && response.fallback_reason) updateSearchStatus("empty");
@@ -588,9 +883,11 @@ export default function App() {
       }
       try {
         const response = await chatWithAgent(payload);
-        setSessionId(response.session_id);
+        sameView = activeSessionRef.current === startedSessionId;
+        if (sameView) setSessionId(response.session_id);
         activeSessionId = response.session_id;
         applySearchCalls(response.tool_calls || []);
+        applyUiToolCalls(response.tool_calls || []);
         if (response.search_required && response.fallback_reason) updateSearchStatus("empty");
         updateAssistant(response.response);
       } catch (chatError) {
@@ -599,7 +896,7 @@ export default function App() {
       }
     } finally {
       setIsChatting(false);
-      if (activeSessionId) void Promise.all([refreshSessions(), refreshMemory(activeSessionId)]);
+      void Promise.all([refreshSessions(), refreshMemory(sameView ? activeSessionId : undefined)]);
     }
   }
 
@@ -656,7 +953,13 @@ export default function App() {
             </Tabs.List>
 
             <Tabs.Content value="chat" className="chat-tab">
-              <div className="messages-list">
+              <div
+                className="messages-list"
+                onScroll={(event) => {
+                  const el = event.currentTarget;
+                  stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                }}
+              >
                 {messages.map((message) => (
                   <article key={message.id} className={`message-row ${message.role}`}>
                     <Avatar role={message.role} />
@@ -680,6 +983,7 @@ export default function App() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {!backendOnline && <div className="error-banner" role="status"><MicOff size={16} /><span>无法连接本地后端服务，请确认后端已启动后重试</span></div>}
               {error && <div className="error-banner" role="alert"><MicOff size={16} /><span>{error}</span></div>}
               <div className="figma-composer">
                 <input ref={fileInputRef} className="sr-only" type="file" accept={ACCEPTED_AUDIO_EXTENSIONS} onChange={handleFileChange} />
@@ -688,7 +992,16 @@ export default function App() {
                 </button>
                 <div className="text-input-shell">
                   <button className="upload-inline" onClick={() => fileInputRef.current?.click()} disabled={uiState === "recording" || uiState === "analyzing"} aria-label="上传已有录音或音频文件"><Upload size={17} /></button>
-                  <input value={inputText} onChange={(event) => setInputText(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void sendTextMessage()} disabled={isChatting} placeholder={isChatting ? "正在回复…" : "用文字倾诉，或按麦克风说话…"} />
+                  <input
+                    value={inputText}
+                    onChange={(event) => setInputText(event.target.value)}
+                    onKeyDown={(event) => {
+                      // During IME composition Enter confirms the candidate
+                      // text and must not send the message.
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing) void sendTextMessage();
+                    }}
+                    placeholder={isChatting ? "正在回复…（可以继续输入下一条）" : "用文字倾诉，或按麦克风说话…"}
+                  />
                   <span className="format-hint">WAV · MP3 · M4A · FLAC · WEBM</span>
                 </div>
                 <button className="round-action send-action" onClick={() => void sendTextMessage()} disabled={!inputText.trim() || isChatting} aria-label="发送文字消息">{isChatting ? <LoaderCircle className="spin" size={17} /> : <Send size={17} />}</button>
@@ -709,8 +1022,22 @@ export default function App() {
                 <section className="mood-card"><div className="panel-heading"><ChevronRight size={15} />可能原因</div><div className="reason-list">{reasons.length ? reasons.slice(0, 3).map((item, index) => <p key={index}>{evidenceText(item)}</p>) : <p>完成分析后显示原因线索</p>}</div></section>
               </div>
               <section className="mood-card long-term-card">
-                <div className="panel-heading"><Waves size={15} />跨会话长期情绪趋势</div>
+                <div className="panel-heading">
+                  <Waves size={15} />跨会话长期情绪趋势
+                  <div className="trend-range" role="group" aria-label="趋势时间范围">
+                    <button className={trendRange === "week" ? "active" : ""} onClick={() => void switchTrendRange("week")} disabled={isLoadingTrend}>近7天</button>
+                    <button className={trendRange === "month" ? "active" : ""} onClick={() => void switchTrendRange("month")} disabled={isLoadingTrend}>近30天</button>
+                  </div>
+                </div>
                 <LongTermTrend trend={memorySummary?.long_term.trend} />
+                {trendError && <p className="trend-error" role="alert">{trendError}</p>}
+                <button
+                  className="memory-clear"
+                  onClick={() => setPendingClearMemory(true)}
+                  disabled={isChatting || uiState === "recording" || uiState === "analyzing"}
+                >
+                  <Trash2 size={13} />清空长期记忆
+                </button>
               </section>
               <div className="mood-columns memory-columns">
                 <section className="mood-card">
@@ -752,9 +1079,50 @@ export default function App() {
 
           <section className="comfort-tools">
             <span className="panel-label">舒缓工具</span>
-            <button><Wind size={18} /><span><strong>呼吸练习</strong><small>4-7-8 放松呼吸法</small></span></button>
-            <button><Music2 size={18} /><span><strong>白噪音</strong><small>雨声 · 海浪 · 森林</small></span></button>
-            <button><NotebookPen size={18} /><span><strong>情绪日记</strong><small>记录你的感受</small></span></button>
+            <button onClick={() => setBreathOpen(true)}>
+              <Wind size={18} /><span><strong>呼吸练习</strong><small>4-7-8 放松呼吸法</small></span>
+            </button>
+            <button
+              className={noiseScene ? "tool-active" : ""}
+              onClick={() => setNoisePanelOpen((open) => !open)}
+              aria-expanded={noisePanelOpen}
+            >
+              <Music2 size={18} />
+              <span><strong>白噪音</strong><small>{noiseScene ? `正在播放：${noiseSceneMeta.find((scene) => scene.key === noiseScene)?.label}` : "雨声 · 海浪 · 森林"}</small></span>
+              {noiseScene && <span className="noise-live-dot" aria-hidden="true" />}
+            </button>
+            {noisePanelOpen && (
+              <div className="noise-panel">
+                <div className="noise-scenes" role="group" aria-label="白噪音场景">
+                  {noiseSceneMeta.map(({ key, label, icon: Icon }) => (
+                    <button
+                      key={key}
+                      className={noiseScene === key ? "active" : ""}
+                      onClick={() => toggleNoiseScene(key)}
+                      aria-pressed={noiseScene === key}
+                    >
+                      <Icon size={16} />{label}
+                    </button>
+                  ))}
+                </div>
+                <label className="noise-volume">
+                  <Volume2 size={13} />
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={noiseVolume}
+                    onChange={(event) => changeNoiseVolume(Number(event.target.value))}
+                    aria-label="白噪音音量"
+                  />
+                  <span>{Math.round(noiseVolume * 100)}%</span>
+                </label>
+              </div>
+            )}
+            <button onClick={openDiary}>
+              <NotebookPen size={18} /><span><strong>情绪日记</strong><small>记录你的感受</small></span>
+            </button>
           </section>
 
           <section className="analysis-source"><FileAudio size={15} /><span>{result ? <><strong>真实语音分析已接入</strong><small>声学 · ASR · 多模态融合</small></> : <><strong>等待语音输入</strong><small>录音或上传音频后显示结果</small></>}</span>{result && <CheckCircle2 size={15} />}</section>
@@ -783,6 +1151,74 @@ export default function App() {
           </section>
         </div>
       )}
+
+      {pendingClearMemory && (
+        <div className="dialog-backdrop" onMouseDown={(event) => {
+          if (event.currentTarget === event.target && !isClearingMemory) setPendingClearMemory(false);
+        }}>
+          <section className="delete-dialog" role="dialog" aria-modal="true" aria-labelledby="clear-memory-title" aria-describedby="clear-memory-description">
+            <div className="dialog-icon"><AlertTriangle size={19} /></div>
+            <div className="dialog-copy">
+              <h2 id="clear-memory-title">清空全部长期记忆？</h2>
+              <p id="clear-memory-description">
+                将永久删除所有长期情绪事件、已确认的陪伴偏好，以及全部会话历史，聊天视图会回到新会话。
+              </p>
+              <small>此操作不可撤销。</small>
+            </div>
+            {clearMemoryError && <p className="dialog-error" role="alert">{clearMemoryError}</p>}
+            <div className="dialog-actions">
+              <button className="dialog-cancel" onClick={() => setPendingClearMemory(false)} disabled={isClearingMemory} autoFocus>取消</button>
+              <button className="dialog-confirm" onClick={() => void confirmClearMemory()} disabled={isClearingMemory}>
+                {isClearingMemory ? <><LoaderCircle className="spin" size={14} />正在清空</> : <><Trash2 size={14} />确认清空</>}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {diaryOpen && (
+        <div className="dialog-backdrop" onMouseDown={(event) => {
+          if (event.currentTarget === event.target && !isSavingDiary) setDiaryOpen(false);
+        }}>
+          <section className="diary-dialog" role="dialog" aria-modal="true" aria-labelledby="diary-dialog-title">
+            <div className="dialog-copy">
+              <h2 id="diary-dialog-title">情绪日记</h2>
+              <p>写几句此刻的感受或今天发生的事，会存进本地长期记忆，帮助我更懂你。</p>
+            </div>
+            <textarea
+              className="diary-textarea"
+              value={diaryText}
+              maxLength={1000}
+              onChange={(event) => setDiaryText(event.target.value)}
+              placeholder="今天发生了什么？此刻感觉怎么样？"
+              autoFocus
+              disabled={isSavingDiary}
+            />
+            <small className="diary-counter">{diaryText.length} / 1000</small>
+            <div className="diary-chips" role="group" aria-label="给这篇日记选一个情绪">
+              {quickEmotions.map(([label, color]) => (
+                <button
+                  key={label}
+                  className={diaryEmotion === label ? "active" : ""}
+                  style={{ "--emotion": color } as React.CSSProperties}
+                  onClick={() => setDiaryEmotion((current) => current === label ? null : label)}
+                  aria-pressed={diaryEmotion === label}
+                  disabled={isSavingDiary}
+                >{label}</button>
+              ))}
+            </div>
+            {diaryError && <p className="dialog-error" role="alert">{diaryError}</p>}
+            <div className="dialog-actions">
+              <button className="dialog-cancel" onClick={() => setDiaryOpen(false)} disabled={isSavingDiary}>取消</button>
+              <button className="dialog-confirm soft-confirm" onClick={() => void submitDiary()} disabled={isSavingDiary || !diaryText.trim()}>
+                {isSavingDiary ? <><LoaderCircle className="spin" size={14} />正在保存</> : <><NotebookPen size={14} />存入长期记忆</>}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {breathOpen && <BreathingDialog onClose={() => setBreathOpen(false)} />}
 
       {notice && <div className="toast-notice" role="status" aria-live="polite"><CheckCircle2 size={15} />{notice}</div>}
     </div>

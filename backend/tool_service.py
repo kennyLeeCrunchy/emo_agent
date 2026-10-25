@@ -34,6 +34,10 @@ class EmotionToolService:
             "memory_search": self._memory_search,
             "memory_write": self._memory_write,
             "report_generation": self._report_generation,
+            "open_breathing_exercise": self._open_breathing_exercise,
+            "play_ambient_noise": self._play_ambient_noise,
+            "stop_ambient_noise": self._stop_ambient_noise,
+            "open_emotion_diary": self._open_emotion_diary,
         }
 
     @property
@@ -49,6 +53,10 @@ class EmotionToolService:
             "memory_search": "检索用户本地长期记忆中的历史情绪摘要、触发因素和已确认偏好。",
             "memory_write": "写入结构化长期记忆。偏好只在用户明确表达或要求记住时写入，并将 confirmed 设为 true。",
             "report_generation": "根据当前会话和最近分析生成简短的非诊断性摘要。",
+            "open_breathing_exercise": "为用户打开 4-7-8 呼吸练习界面。仅在用户明确想做呼吸或放松练习时调用，一轮最多一次。",
+            "play_ambient_noise": "为用户播放雨声、海浪或森林白噪音。仅在用户明确想听这些声音时调用，一轮最多一次。",
+            "stop_ambient_noise": "停止正在播放的白噪音。仅在用户明确要求安静或关闭声音时调用。",
+            "open_emotion_diary": "为用户打开情绪日记界面。仅在用户明确想写下或记录感受时调用。",
         }
         definitions = []
         for name in self.names:
@@ -94,6 +102,25 @@ class EmotionToolService:
                         },
                     },
                     "required": ["kind"],
+                    "additionalProperties": False,
+                }
+            elif name == "play_ambient_noise":
+                parameters = {
+                    "type": "object",
+                    "properties": {
+                        "scene": {
+                            "type": "string",
+                            "enum": ["rain", "waves", "forest"],
+                            "description": "用户想听的声音场景：rain=雨声，waves=海浪，forest=森林。",
+                        },
+                    },
+                    "required": ["scene"],
+                    "additionalProperties": False,
+                }
+            elif name in {"open_breathing_exercise", "stop_ambient_noise", "open_emotion_diary"}:
+                parameters = {
+                    "type": "object",
+                    "properties": {},
                     "additionalProperties": False,
                 }
             else:
@@ -194,3 +221,21 @@ class EmotionToolService:
             "message_count": len(context.history),
             "safety_note": "该摘要不用于医疗或心理诊断。",
         }
+
+    # UI 指令工具：服务端不执行任何界面动作，只确认指令合法；
+    # 真正打开界面由前端根据 SSE tool 事件完成。
+
+    def _open_breathing_exercise(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        return {"ok": True, "action": "open_breathing_exercise", "exercise": "4-7-8"}
+
+    def _play_ambient_noise(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        scene = str(arguments.get("scene") or "")
+        if scene not in {"rain", "waves", "forest"}:
+            return {"ok": False, "available": True, "error": "invalid_noise_scene"}
+        return {"ok": True, "action": "play_ambient_noise", "scene": scene}
+
+    def _stop_ambient_noise(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        return {"ok": True, "action": "stop_ambient_noise"}
+
+    def _open_emotion_diary(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        return {"ok": True, "action": "open_emotion_diary"}
