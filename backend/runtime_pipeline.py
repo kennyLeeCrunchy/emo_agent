@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -337,7 +338,12 @@ def _remove_temp_file(path: Path) -> None:
     try:
         path.unlink(missing_ok=True)
     except PermissionError:
-        pass
+        # Windows: 解码器可能还握着句柄，稍等重试一次，避免临时文件残留
+        time.sleep(0.3)
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
     except OSError as exc:
         if getattr(exc, "winerror", None) != 32:
             raise

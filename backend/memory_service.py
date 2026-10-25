@@ -98,6 +98,7 @@ class MemoryService:
                 role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
                 content TEXT NOT NULL,
                 emotion TEXT,
+                audio_url TEXT,
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_messages_session_id
@@ -160,6 +161,10 @@ class MemoryService:
                 ON session_summaries(user_id, updated_at DESC);
             """
         )
+        # 老库迁移：messages 加 audio_url 列（新库的 CREATE TABLE 已含）
+        columns = {row[1] for row in self._connection.execute("PRAGMA table_info(messages)")}
+        if "audio_url" not in columns:
+            self._connection.execute("ALTER TABLE messages ADD COLUMN audio_url TEXT")
         self._connection.commit()
 
     @staticmethod
@@ -268,6 +273,7 @@ class MemoryService:
         *,
         emotion: str | None = None,
         request_id: str | None = None,
+        audio_url: str | None = None,
     ) -> dict[str, Any] | None:
         if role not in ALLOWED_ROLES:
             raise ValueError("role must be user or assistant")
@@ -277,14 +283,15 @@ class MemoryService:
         session = self.ensure_session(user_id, session_id)
         request_id = _clip(request_id, 128) or None
         emotion = _clip(emotion, 40) or None
+        audio_url = _clip(audio_url, 512) or None
         now = _now()
         with self._lock:
             try:
                 cursor = self._connection.execute(
                     """INSERT INTO messages
-                       (session_id, request_id, role, content, emotion, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?)""",
-                    (session["session_id"], request_id, role, content, emotion, now),
+                       (session_id, request_id, role, content, emotion, audio_url, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (session["session_id"], request_id, role, content, emotion, audio_url, now),
                 )
             except sqlite3.IntegrityError:
                 return None
@@ -767,6 +774,7 @@ class MemoryService:
             "role": row["role"],
             "content": row["content"],
             "emotion": row["emotion"],
+            "audio_url": row["audio_url"] if "audio_url" in row.keys() else None,
             "created_at": row["created_at"],
         }
 

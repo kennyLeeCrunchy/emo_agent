@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +29,51 @@ from backend.security import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
+AUDIO_ROOT = PROJECT_ROOT / "backend" / "data" / "audio"
+AUDIO_EXTENSIONS = {
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".flac": "audio/flac",
+    ".ogg": "audio/ogg",
+}
+CONTENT_TYPE_EXTENSIONS = {
+    "audio/wav": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/mpeg": ".mp3",
+    "audio/mp4": ".m4a",
+    "audio/x-m4a": ".m4a",
+    "audio/flac": ".flac",
+    "audio/x-flac": ".flac",
+    "audio/webm": ".webm",
+    "audio/ogg": ".ogg",
+}
+
+
+def save_session_audio(
+    user_id: str,
+    session_id: str,
+    audio_bytes: bytes,
+    filename: str | None,
+    content_type: str | None,
+) -> str | None:
+    """Persist one uploaded/recorded clip; returns its replayable /api URL."""
+    if not audio_bytes:
+        return None
+    suffix = Path(filename or "").suffix.lower()
+    if suffix not in AUDIO_EXTENSIONS:
+        normalized = str(content_type or "").split(";", 1)[0].lower()
+        suffix = CONTENT_TYPE_EXTENSIONS.get(normalized, "")
+    if not suffix:
+        return None
+    safe_user = Path(user_id).name
+    safe_session = Path(session_id).name
+    directory = AUDIO_ROOT / safe_user / safe_session
+    directory.mkdir(parents=True, exist_ok=True)
+    name = f"{uuid.uuid4().hex}{suffix}"
+    (directory / name).write_bytes(audio_bytes)
+    return f"/api/audio/{safe_session}/{name}?user_id={safe_user}"
 
 
 def create_app(
@@ -149,18 +196,24 @@ def create_app(
                 )
             if isinstance(result, dict) and result.get("ok"):
                 analysis = result.get("analysis") or {}
+                session = memory.ensure_session(user_id, request.headers.get("X-Session-Id") or None)
+                audio_url = save_session_audio(
+                    user_id, session["session_id"], audio_bytes, filename, content_type
+                )
                 chat_result = await asyncio.to_thread(
                     orchestrator.chat_from_audio,
                     analysis,
-                    session_id=request.headers.get("X-Session-Id"),
+                    session_id=session["session_id"],
                     user_id=user_id,
                     request_id=request.headers.get("X-Request-Id"),
+                    audio_url=audio_url,
                 )
                 result["agent_feedback"] = {
                     "companion_response": chat_result.response,
                     "provider": chat_result.provider,
                 }
                 result["session_id"] = chat_result.session_id
+                result["audio_url"] = audio_url
             return result
         except ContextCompactionUnavailable as exc:
             return JSONResponse(
@@ -182,6 +235,19 @@ def create_app(
                     "message": "Audio analysis failed" if security.public_mode else str(exc),
                 },
             )
+
+    @app.get("/api/audio/{session_id}/{filename}")
+    def get_session_audio(
+        request: Request, session_id: str, filename: str, user_id: str = "local-user"
+    ) -> Any:
+        user_id = request_user(request, user_id)
+        if not memory.get_session(user_id, session_id):
+            return JSONResponse(status_code=404, content={"ok": False, "error": "session_not_found"})
+        safe_name = Path(filename).name
+        path = AUDIO_ROOT / Path(user_id).name / Path(session_id).name / safe_name
+        if not path.is_file():
+            return JSONResponse(status_code=404, content={"ok": False, "error": "audio_not_found"})
+        return FileResponse(path, media_type=AUDIO_EXTENSIONS.get(path.suffix.lower(), "application/octet-stream"))
 
     @app.post("/api/agent/chat", response_model=None)
     def agent_chat(request: Request, payload: dict[str, Any] = Body(...)) -> Any:
@@ -297,6 +363,13 @@ def create_app(
         user_id = request_user(request, user_id)
         if not memory.delete_session(user_id, session_id):
             return JSONResponse(status_code=404, content={"ok": False, "error": "session_not_found"})
+        user_audio_dir = AUDIO_ROOT / Path(user_id).name
+        shutil.rmtree(user_audio_dir / Path(session_id).name, ignore_errors=True)
+        # 用户目录空了就一并移除，避免留下空壳目录
+        try:
+            user_audio_dir.rmdir()
+        except OSError:
+            pass
         return {"ok": True, "deleted": True, "session_id": session_id}
 
     @app.get("/api/memory/summary")
@@ -318,9 +391,11 @@ def create_app(
         return JSONResponse(status_code=status_code, content=result)
 
     @app.delete("/api/memory")
-    def delete_memory(request: Request, user_id: str = "local-user") -> dict[str, Any]:
+    def delete_memory(request: Request, user_id: str = "local-user") -> Any:
         user_id = request_user(request, user_id)
-        return {"ok": True, "deleted": memory.delete_user_memory(user_id)}
+        result = memory.delete_user_memory(user_id)
+        shutil.rmtree(AUDIO_ROOT / Path(user_id).name, ignore_errors=True)
+        return {"ok": True, "deleted": result}
 
     @app.get("/api/emotion/curve")
     def emotion_curve(

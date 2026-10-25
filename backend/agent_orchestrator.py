@@ -177,6 +177,7 @@ class AgentOrchestrator:
         session_id: str | None = None,
         user_id: str | None = None,
         request_id: str | None = None,
+        audio_url: str | None = None,
     ) -> ChatResult:
         """Persist a voice turn and answer it through the same companion Agent."""
         user_id = str(user_id or "local-user").strip()[:128] or "local-user"
@@ -194,6 +195,7 @@ class AgentOrchestrator:
             transcript,
             emotion=emotion,
             request_id=request_id,
+            audio_url=audio_url,
         )
         self.memory.update_session_analysis(
             user_id,
