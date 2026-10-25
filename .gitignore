@@ -27,6 +27,7 @@ frontend/dist/
 backend/data/*.sqlite3
 backend/data/*.sqlite3-shm
 backend/data/*.sqlite3-wal
+backend/data/audio/
 
 .agents/
 docs/

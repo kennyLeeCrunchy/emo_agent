@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "window-controls",
+  "description": "后端托管页面上仅有的窗口操作权限：拖动、最小化、最大化、关闭",
+  "remote": {
+    "urls": [
+      "http://127.0.0.1:7861",
+      "http://127.0.0.1:7862",
+      "http://127.0.0.1:7863",
+      "http://127.0.0.1:7864",
+      "http://127.0.0.1:7865",
+      "http://127.0.0.1:7866",
+      "http://127.0.0.1:7867",
+      "http://127.0.0.1:7868",
+      "http://127.0.0.1:7869"
+    ]
+  },
+  "windows": ["main"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "allow-get-deepseek-key",
+    "allow-set-deepseek-key"
+  ]
+}

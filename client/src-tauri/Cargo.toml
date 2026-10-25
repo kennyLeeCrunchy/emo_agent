@@ -1,0 +1,15 @@
+[package]
+name = "emo-agent-client"
+version = "0.1.0"
+edition = "2021"
+description = "Desktop shell that hosts the Emo Agent local Python backend"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging"] }
