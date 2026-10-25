@@ -14,6 +14,7 @@ import {
   LoaderCircle,
   Mic,
   MicOff,
+  Minus,
   Music2,
   NotebookPen,
   Pause,
@@ -21,16 +22,25 @@ import {
   Plus,
   Send,
   Sparkles,
+  Square,
   Trash2,
   Trees,
   Upload,
   UserRound,
   Volume2,
   Waves,
-  Wind
+  Wind,
+  X
 } from "lucide-react";
 import { analyzeAudioBlob, chatWithAgent, deleteSession, deleteUserMemory, fetchEmotionTrend, fetchHealth, fetchMemorySummary, fetchSession, listSessions, streamAgentChat, writeMemoryEvent } from "./api";
 import { emotionInfo, formatPercent } from "./emotions";
+
+// 桌面壳（Tauri WebView）里才有 __TAURI_INTERNALS__；浏览器访问时顶栏保持原样
+const isDesktopShell = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const tauriInvoke = (cmd: string, args?: Record<string, unknown>): Promise<unknown> =>
+  (window as unknown as { __TAURI_INTERNALS__?: { invoke: (c: string, a?: Record<string, unknown>) => Promise<unknown> } })
+    .__TAURI_INTERNALS__?.invoke(cmd, args) ?? Promise.resolve();
+const invokeWindowCommand = (command: string) => tauriInvoke(`plugin:window|${command}`);
 import {
   ACCEPTED_AUDIO_EXTENSIONS,
   canRecordAudio,
@@ -143,7 +153,8 @@ function storedMessageToChat(message: StoredMessage): ChatMessage {
     role: message.role === "assistant" ? "ai" : "user",
     text: message.content,
     time: new Date(message.created_at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }),
-    emotion: message.emotion ? emotionInfo(message.emotion).label : undefined
+    emotion: message.emotion ? emotionInfo(message.emotion).label : undefined,
+    audioUrl: message.audio_url
   };
 }
 
@@ -416,6 +427,9 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [breathOpen, setBreathOpen] = useState(false);
   const [noisePanelOpen, setNoisePanelOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [apiKeyDraft, setApiKeyDraft] = useState("");
+  const [apiKeySaved, setApiKeySaved] = useState(false);
   const [noiseScene, setNoiseScene] = useState<NoiseScene | null>(null);
   const [noiseVolume, setNoiseVolume] = useState(0.6);
   const [diaryOpen, setDiaryOpen] = useState(false);
@@ -722,7 +736,7 @@ export default function App() {
       // analysis was running; never append result messages into that view.
       if (!previous.some((message) => message.id === audioMessageId)) return previous;
       return [
-        ...previous.map((message) => message.id === audioMessageId ? { ...message, text: transcript, emotion } : message),
+        ...previous.map((message) => message.id === audioMessageId ? { ...message, text: transcript, emotion, audioUrl: data.audio_url || message.audioUrl } : message),
         { id: Date.now(), role: "ai", text: response, time: nowTime(), emotion }
       ];
     });
@@ -902,16 +916,61 @@ export default function App() {
 
   const stateLabel = uiState === "recording" ? "正在聆听…" : uiState === "analyzing" ? "正在理解…" : uiState === "ready" ? "已整理好这段感受" : "等待聆听";
 
+  const saveApiKey = async () => {
+    try {
+      await tauriInvoke("set_deepseek_key", { key: apiKeyDraft });
+      setApiKeySaved(true);
+      window.setTimeout(() => setSettingsOpen(false), 800);
+    } catch {
+      setApiKeySaved(false);
+    }
+  };
+
   return (
     <div className="app-shell">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <header className="topbar">
+      <header className="topbar" data-tauri-drag-region={isDesktopShell ? "" : undefined}>
         <div className="brand-mark"><HeartHandshake size={20} /></div>
         <div className="brand-copy"><strong>心伴</strong><span>情绪陪伴智能体</span></div>
         <div className="header-actions">
           <div className="header-emotion" style={{ "--emotion": currentColor } as React.CSSProperties}><span />当前情绪：{currentEmotion}</div>
-          <button className="profile-button" aria-label="本地用户"><UserRound size={17} /></button>
+          <button
+            className="profile-button"
+            aria-label={isDesktopShell ? "设置" : "本地用户"}
+            onClick={isDesktopShell
+              ? () => {
+                  setSettingsOpen(open => !open);
+                  if (!settingsOpen) {
+                    setApiKeySaved(false);
+                    void tauriInvoke("get_deepseek_key").then(key => setApiKeyDraft(typeof key === "string" ? key : ""));
+                  }
+                }
+              : undefined}
+          ><UserRound size={17} /></button>
+          {isDesktopShell && (
+            <div className="window-controls">
+              <button aria-label="最小化" onClick={() => void invokeWindowCommand("minimize")}><Minus size={14} /></button>
+              <button aria-label="最大化" onClick={() => void invokeWindowCommand("toggle_maximize")}><Square size={12} /></button>
+              <button aria-label="关闭" className="window-close" onClick={() => void invokeWindowCommand("close")}><X size={15} /></button>
+            </div>
+          )}
         </div>
+        {isDesktopShell && settingsOpen && (
+          <div className="settings-panel">
+            <div className="settings-title">设置</div>
+            <label htmlFor="deepseek-key">DeepSeek API Key</label>
+            <input
+              id="deepseek-key"
+              type="password"
+              autoComplete="off"
+              value={apiKeyDraft}
+              onChange={event => { setApiKeyDraft(event.target.value); setApiKeySaved(false); }}
+              placeholder="sk-…"
+            />
+            <div className="settings-hint">保存后重启客户端生效；留空则沿用系统环境变量。</div>
+            <button className="settings-save" onClick={() => void saveApiKey()}>{apiKeySaved ? "已保存 ✓" : "保存"}</button>
+          </div>
+        )}
       </header>
 
       <div className="app-grid">
@@ -960,6 +1019,11 @@ export default function App() {
                   stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
                 }}
               >
+                {!messages.some(message => message.role === "user") && (
+                  <div className="first-load-hint">
+                    首次录音或上传分析时，本地模型需要加载约 30–60 秒，按钮会持续转圈，属正常现象；之后的分析会明显变快。
+                  </div>
+                )}
                 {messages.map((message) => (
                   <article key={message.id} className={`message-row ${message.role}`}>
                     <Avatar role={message.role} />

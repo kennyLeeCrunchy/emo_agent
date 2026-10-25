@@ -54,6 +54,7 @@ export interface AgentFeedback {
 export interface AnalysisResponse {
   ok?: boolean;
   session_id?: string;
+  audio_url?: string;
   analysis?: AudioAnalysis;
   agent_feedback?: AgentFeedback;
 }
@@ -118,6 +119,7 @@ export interface StoredMessage {
   role: "user" | "assistant";
   content: string;
   emotion?: string;
+  audio_url?: string;
   created_at: string;
 }
 
