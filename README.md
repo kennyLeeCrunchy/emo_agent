@@ -29,9 +29,8 @@ python -m backend.run_fastapi --host 127.0.0.1 --port 7860
 前端另开一个终端：
 
 ```powershell
-cd frontend
 npm ci
-npm run dev
+npm run dev --workspace=emo-agent-frontend
 ```
 
 ## 桌面客户端（Tauri）
@@ -48,10 +47,28 @@ Python 解释器按顺序解析：`EMO_CLIENT_PYTHON` 环境变量 → 仓库 `.
 
 完整语音分析需要自行配置本地推理权重。DeepSeek 对话功能可通过环境变量配置 `DEEPSEEK_API_KEY`；不要把密钥提交到仓库。
 
+客户端默认开启“语音回复”：DeepSeek 文字通过 SSE 逐段显示，回复按短句送入 [Edge TTS](https://github.com/rany2/edge-tts)，使用中文女声“晓晓”（`zh-CN-XiaoxiaoNeural`）顺序播报，并提前准备下一句。录音和上传音频完成本地分析后也走流式回复。右上角可关闭自动朗读；发送按钮在生成期间可停止文字与声音，单条回复也保留“朗读 / 停止”。切换或新建会话只停止声音，原回复继续在后台完成；开始录音则停止当前回复与声音。语音合成需要联网，会把回复文字发送给微软语音服务，无需配置语音 API Key。已有环境需重新安装 `backend/requirements.txt`，再重启客户端。
+
+Conda Python 3.10 环境若在导入语音服务时出现 `[ASN1: NOT_ENOUGH_DATA]`，可运行 `conda install -n emotion-agent openssl=3.5.9` 修复旧版 OpenSSL 的证书解析兼容问题。
+
 ## 开发
 
+多端共享代码、接口契约与发布流程见 [多端统一地基设计](architecture/多端统一地基.md)。
+
 ```powershell
+python tools/export-contracts.py --check
+npm run check:boundaries
+npm run test:client
 pytest
+npm run build:local
+npm run build:sites
+npm run build:packages
 ```
+
+在仓库根目录执行 `npm ci`，开发只维护根 `package-lock.json`，两端原锁文件暂留作迁移参考。`packages/app` 保存共享界面和语音队列，`packages/api-client` 保存 HTTP/SSE 与契约类型；`frontend/` 和 Sites 是宿主入口。桌面继续加载 `frontend/dist`，原生能力由 `frontend/src/desktop.ts` 注入。
+
+`npm run release:sites` 生成 `.release/sites-<时间>/`：包含编译后的共享包、独立依赖锁与版本摘要，不依赖父仓库源码。发布前在该目录运行 `npm ci` 和 Sites 正式构建助手；保留站点身份与受众。该命令只准备本地产物。子仓库改动应先提交，再更新父仓库 gitlink；首次检出需具备 Sites 子仓库读取权限。
+
+契约模型位于 `backend/contracts.py`；修改后运行 `python tools/export-contracts.py`，将生成的 Schema 与 TS 类型一起纳入审查。音频分析内部字段与记忆领域类型仍由共享包集中维护，逐步补充完整 Pydantic 模型。
 
 第三方数据集和模型的来源与权利说明见 [`DATASET_NOTICE.md`](DATASET_NOTICE.md)。

@@ -13,16 +13,18 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tailwind-merge": "^2.6.0"
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "^2.6.0",
+    "@emo/app": "0.1.0",
+    "@emo/api-client": "0.1.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.12",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
+    "@tailwindcss/vite": "4.2.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "^4.7.0",
-    "tailwindcss": "4.1.12",
+    "tailwindcss": "4.2.1",
     "typescript": "^5.7.3",
     "vite": "^6.3.5"
   }

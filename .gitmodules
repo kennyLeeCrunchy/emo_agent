@@ -1,0 +1,3 @@
+[submodule "Sites/hosted-site"]
+    path = Sites/hosted-site
+    url = https://git.chatgpt-team.site/9dbec133-8e4b-4d32-8683-2ecce616da9d/appgprj_6aa6a99f2c488191b6004a5052d8f587.git

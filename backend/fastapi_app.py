@@ -5,14 +5,17 @@ from __future__ import annotations
 import asyncio
 import shutil
 import uuid
+from threading import Event
 from pathlib import Path
 from typing import Any
 
 from fastapi import Body, FastAPI, File, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import iterate_in_threadpool
 
+from backend.contracts import ChatRequest, ChatResponse, PROTOCOL_VERSION
 from backend.agent_service import EmotionCompanionAgent
 from backend.agent_orchestrator import AgentOrchestrator, ContextCompactionUnavailable
 from backend.backend_service import INDEX_HTML, analyze_audio_bytes, build_health_status
@@ -141,6 +144,27 @@ def create_app(
             cost=cost or security.llm_max_tool_rounds,
         )
 
+    def event_response(request: Request, events: Any, cancelled: Event, first_event: str, analysis: dict | None = None):
+        async def stream_events():
+            try:
+                if analysis is not None:
+                    yield orchestrator._sse("analysis", analysis)
+                yield first_event
+                async for event in iterate_in_threadpool(events):
+                    if await request.is_disconnected():
+                        break
+                    yield event
+            except Exception:
+                yield orchestrator._sse("error", {"message": "回复中断，请稍后重试"})
+            finally:
+                cancelled.set()
+                events.close()
+
+        return StreamingResponse(
+            stream_events(), media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
     if frontend_dist_path is not None and (frontend_dist_path / "assets").exists():
         app.mount("/assets", StaticFiles(directory=frontend_dist_path / "assets"), name="frontend-assets")
 
@@ -153,12 +177,47 @@ def create_app(
     @app.get("/api/health")
     def health() -> dict[str, Any]:
         status = build_health_status(agent.config)
+        status["protocol"] = {"version": PROTOCOL_VERSION, "capabilities": {"chat_stream": True, "audio_stream": True, "tts": True}}
         status["memory"] = {"configured": True, "backend": "sqlite"}
         status["public_security"] = {
             "enabled": security.public_mode,
             "upload_limit_bytes": security.max_upload_bytes,
         }
         return status
+
+    @app.post("/api/tts", response_model=None)
+    async def synthesize_speech(
+        text: str = Body(..., embed=True, min_length=1, max_length=12000, strict=True),
+    ) -> Any:
+        text = text.strip()
+        if not text:
+            return JSONResponse(status_code=422, content={"ok": False, "error": "text_required", "message": "朗读内容不能为空"})
+        async def collect_audio() -> bytes:
+            import edge_tts
+
+            audio = bytearray()
+            communicate = edge_tts.Communicate(
+                text, voice="zh-CN-XiaoxiaoNeural", connect_timeout=10, receive_timeout=30,
+            )
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    audio.extend(chunk["data"])
+            if not audio:
+                raise RuntimeError("No speech audio received")
+            return bytes(audio)
+
+        try:
+            audio = await asyncio.wait_for(collect_audio(), timeout=60)
+        except ImportError:
+            return JSONResponse(
+                status_code=503,
+                content={"ok": False, "error": "tts_not_installed", "message": "语音服务缺少 edge-tts，请安装后端依赖后重试"},
+            )
+        except asyncio.TimeoutError:
+            return JSONResponse(status_code=504, content={"ok": False, "error": "tts_timeout", "message": "语音生成超时，请稍后重试"})
+        except Exception:
+            return JSONResponse(status_code=502, content={"ok": False, "error": "tts_unavailable", "message": "语音生成失败，请检查网络后重试"})
+        return Response(content=audio, media_type="audio/mpeg")
 
     @app.post("/api/analyze-audio", response_model=None)
     async def analyze_audio(request: Request, file: UploadFile | None = File(None)) -> Any:
@@ -194,12 +253,24 @@ def create_app(
                     content_type=content_type,
                     analyzer=analyzer,
                 )
+            if await request.is_disconnected():
+                return Response(status_code=499)
             if isinstance(result, dict) and result.get("ok"):
                 analysis = result.get("analysis") or {}
                 session = memory.ensure_session(user_id, request.headers.get("X-Session-Id") or None)
                 audio_url = save_session_audio(
                     user_id, session["session_id"], audio_bytes, filename, content_type
                 )
+                if "text/event-stream" in request.headers.get("accept", ""):
+                    cancelled = Event()
+                    events = orchestrator.stream(
+                        cancelled=cancelled, audio_analysis=analysis,
+                        session_id=session["session_id"], user_id=user_id,
+                        request_id=request.headers.get("X-Request-Id"), audio_url=audio_url,
+                    )
+                    first_event = await asyncio.to_thread(next, events)
+                    result.update(session_id=session["session_id"], audio_url=audio_url)
+                    return event_response(request, events, cancelled, first_event, result)
                 chat_result = await asyncio.to_thread(
                     orchestrator.chat_from_audio,
                     analysis,
@@ -249,8 +320,9 @@ def create_app(
             return JSONResponse(status_code=404, content={"ok": False, "error": "audio_not_found"})
         return FileResponse(path, media_type=AUDIO_EXTENSIONS.get(path.suffix.lower(), "application/octet-stream"))
 
-    @app.post("/api/agent/chat", response_model=None)
-    def agent_chat(request: Request, payload: dict[str, Any] = Body(...)) -> Any:
+    @app.post("/api/agent/chat", response_model=ChatResponse, response_model_exclude_unset=True)
+    def agent_chat(request: Request, payload: ChatRequest) -> Any:
+        payload = payload.model_dump(exclude_unset=True)
         try:
             message = str(payload.get("message") or "")
             if len(message.strip()) > agent.config.max_input_chars:
@@ -295,7 +367,8 @@ def create_app(
             return JSONResponse(status_code=500, content={"ok": False, "error": "agent_unavailable", "message": "文字陪伴服务暂时不可用"})
 
     @app.post("/api/agent/chat/stream", response_model=None)
-    def agent_chat_stream(request: Request, payload: dict[str, Any] = Body(...)) -> Any:
+    def agent_chat_stream(request: Request, payload: ChatRequest) -> Any:
+        payload = payload.model_dump(exclude_unset=True)
         message = str(payload.get("message") or "").strip()
         if not message:
             return JSONResponse(status_code=422, content={"ok": False, "error": "invalid_request", "message": "message must not be empty"})
@@ -315,31 +388,26 @@ def create_app(
                 status_code=429,
                 content={"ok": False, "error": "llm_daily_quota_exceeded", "message": "Daily trial quota reached"},
             )
+        cancelled = Event()
+        events = orchestrator.stream(
+            cancelled=cancelled,
+            message=message,
+            session_id=payload.get("session_id"),
+            user_id=user_id,
+            request_id=payload.get("request_id"),
+            history=payload.get("history") or [],
+            latest_analysis=payload.get("latest_analysis") or {},
+        )
         try:
-            result = orchestrator.chat(
-                message=message,
-                session_id=payload.get("session_id"),
-                user_id=user_id,
-                request_id=payload.get("request_id"),
-                history=payload.get("history") or [],
-                latest_analysis=payload.get("latest_analysis") or {},
-            )
+            first_event = next(events)
         except ContextCompactionUnavailable as exc:
             return JSONResponse(
                 status_code=503,
-                content={
-                    "ok": False,
-                    "error": "memory_compaction_unavailable",
-                    "message": "记忆整理服务暂时不可用，请10分钟后重新发送消息",
-                    "retry_after_seconds": exc.retry_after_seconds,
-                },
+                content={"ok": False, "error": "memory_compaction_unavailable", "message": "记忆整理服务暂时不可用，请10分钟后重新发送消息", "retry_after_seconds": exc.retry_after_seconds},
                 headers={"Retry-After": str(exc.retry_after_seconds)},
             )
-        return StreamingResponse(
-            orchestrator.stream_result(result),
-            media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-        )
+
+        return event_response(request, events, cancelled, first_event)
 
     @app.get("/api/sessions")
     def list_sessions(request: Request, user_id: str = "local-user") -> dict[str, Any]:

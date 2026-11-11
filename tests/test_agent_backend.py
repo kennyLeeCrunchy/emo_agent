@@ -489,7 +489,7 @@ def test_fastapi_app_returns_json_for_analyzer_errors(monkeypatch) -> None:
 
 def test_upload_file_selection_updates_audio_player_preview() -> None:
     project_root = Path(__file__).resolve().parents[1]
-    app_source = (project_root / "frontend" / "src" / "App.tsx").read_text(encoding="utf-8")
+    app_source = (project_root / "packages" / "app" / "src" / "App.tsx").read_text(encoding="utf-8")
 
     assert "handleFileChange" in app_source
     assert "const previewUrl = setPreview(file)" in app_source
@@ -502,9 +502,9 @@ def test_upload_file_selection_updates_audio_player_preview() -> None:
 
 def test_browser_recording_uses_supported_mime_type_and_filename() -> None:
     project_root = Path(__file__).resolve().parents[1]
-    recording_source = (project_root / "frontend" / "src" / "recording.ts").read_text(encoding="utf-8")
-    api_source = (project_root / "frontend" / "src" / "api.ts").read_text(encoding="utf-8")
-    app_source = (project_root / "frontend" / "src" / "App.tsx").read_text(encoding="utf-8")
+    recording_source = (project_root / "packages" / "api-client" / "src" / "recording.ts").read_text(encoding="utf-8")
+    api_source = (project_root / "packages" / "api-client" / "src" / "api.ts").read_text(encoding="utf-8")
+    app_source = (project_root / "packages" / "app" / "src" / "App.tsx").read_text(encoding="utf-8")
 
     assert "createMediaRecorder" in recording_source
     assert "MediaRecorder.isTypeSupported" in recording_source
@@ -519,9 +519,9 @@ def test_browser_recording_uses_supported_mime_type_and_filename() -> None:
 
 def test_react_frontend_keeps_recording_and_upload_fallbacks() -> None:
     project_root = Path(__file__).resolve().parents[1]
-    recording_source = (project_root / "frontend" / "src" / "recording.ts").read_text(encoding="utf-8")
-    api_source = (project_root / "frontend" / "src" / "api.ts").read_text(encoding="utf-8")
-    app_source = (project_root / "frontend" / "src" / "App.tsx").read_text(encoding="utf-8")
+    recording_source = (project_root / "packages" / "api-client" / "src" / "recording.ts").read_text(encoding="utf-8")
+    api_source = (project_root / "packages" / "api-client" / "src" / "api.ts").read_text(encoding="utf-8")
+    app_source = (project_root / "packages" / "app" / "src" / "App.tsx").read_text(encoding="utf-8")
 
     assert "MediaRecorder.isTypeSupported" in recording_source
     assert 'return "未连接麦克风"' in recording_source
@@ -544,7 +544,7 @@ def test_react_frontend_keeps_recording_and_upload_fallbacks() -> None:
 
 def test_figma_layout_keeps_text_input_and_removes_extra_controls() -> None:
     project_root = Path(__file__).resolve().parents[1]
-    app_source = (project_root / "frontend" / "src" / "App.tsx").read_text(encoding="utf-8")
+    app_source = (project_root / "packages" / "app" / "src" / "App.tsx").read_text(encoding="utf-8")
 
     assert '"用文字倾诉，或按麦克风说话…"' in app_source
     assert "会话历史" in app_source
@@ -560,8 +560,8 @@ def test_figma_layout_keeps_text_input_and_removes_extra_controls() -> None:
 
 def test_frontend_exposes_search_evidence_and_formats_basic_markdown() -> None:
     project_root = Path(__file__).resolve().parents[1]
-    app_source = (project_root / "frontend" / "src" / "App.tsx").read_text(encoding="utf-8")
-    api_source = (project_root / "frontend" / "src" / "api.ts").read_text(encoding="utf-8")
+    app_source = (project_root / "packages" / "app" / "src" / "App.tsx").read_text(encoding="utf-8")
+    api_source = (project_root / "packages" / "api-client" / "src" / "api.ts").read_text(encoding="utf-8")
 
     assert 'event === "tool_start" || event === "tool_result"' in api_source
     assert "正在使用 DeepSeek 原生联网搜索" in app_source

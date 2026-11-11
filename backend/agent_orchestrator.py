@@ -8,10 +8,13 @@ import math
 import re
 import time
 import uuid
+from queue import Empty, Queue
+from threading import Event, Thread
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Iterator
 
+from backend.contracts import validate_event
 from backend.agent_service import DeepSeekConfig, EmotionCompanionAgent
 from backend.memory_service import MemoryService
 from backend.tool_service import EmotionToolService, ToolContext
@@ -45,6 +48,10 @@ class ContextCompactionUnavailable(RuntimeError):
     def __init__(self, retry_after_seconds: int = 600) -> None:
         super().__init__("conversation memory service is temporarily unavailable")
         self.retry_after_seconds = max(1, int(retry_after_seconds))
+
+
+class StreamCancelled(Exception):
+    pass
 
 
 @dataclass
@@ -99,6 +106,7 @@ class AgentOrchestrator:
         request_id: str | None = None,
         history: list[dict[str, str]] | None = None,
         latest_analysis: dict[str, Any] | None = None,
+        on_event: Callable[[str, dict[str, Any]], None] | None = None,
     ) -> ChatResult:
         clean_message = str(message or "").strip()
         if not clean_message:
@@ -137,6 +145,17 @@ class AgentOrchestrator:
             latest_analysis=effective_analysis,
             memory_context=memory_context,
         )
+        emitted_text = False
+        emitted_tool = False
+
+        def emit(event: str, data: dict[str, Any]) -> None:
+            nonlocal emitted_text, emitted_tool
+            if on_event:
+                on_event(event, data)
+                emitted_text |= event == "delta" and bool(data.get("text"))
+                emitted_tool |= event == "tool_start"
+
+        emit("session", {"session_id": session_id})
         if self.config.configured:
             try:
                 result = (
@@ -146,9 +165,13 @@ class AgentOrchestrator:
                         force_search=requires_search,
                     )
                     if offer_search
-                    else self._chat_with_deepseek(clean_message, context)
+                    else self._chat_with_deepseek(clean_message, context, emit if on_event else None)
                 )
+            except StreamCancelled:
+                raise
             except Exception as exc:
+                if emitted_text or emitted_tool:
+                    raise
                 fallback_reason = self._fallback_reason(exc)
                 logger.exception("DeepSeek orchestration failed (%s)", fallback_reason)
                 result = self._chat_locally(
@@ -159,6 +182,12 @@ class AgentOrchestrator:
                 )
         else:
             result = self._chat_locally(clean_message, context, search_required=requires_search)
+        if on_event and not emitted_text:
+            for call in result.tool_calls:
+                emit("tool_start", {"name": call["name"], "arguments": call["arguments"]})
+                emit("tool_result", {"name": call["name"], "result": call["result"]})
+            for chunk in self._response_chunks(result.response):
+                emit("delta", {"text": chunk})
         result.request_id = request_id
         self.memory.append_message(
             user_id,
@@ -178,6 +207,7 @@ class AgentOrchestrator:
         user_id: str | None = None,
         request_id: str | None = None,
         audio_url: str | None = None,
+        on_event: Callable[[str, dict[str, Any]], None] | None = None,
     ) -> ChatResult:
         """Persist a voice turn and answer it through the same companion Agent."""
         user_id = str(user_id or "local-user").strip()[:128] or "local-user"
@@ -215,18 +245,39 @@ class AgentOrchestrator:
             latest_analysis=analysis,
             memory_context=memory_context,
         )
+        emitted_text = False
+        emitted_tool = False
+
+        def emit(event: str, data: dict[str, Any]) -> None:
+            nonlocal emitted_text, emitted_tool
+            if on_event:
+                on_event(event, data)
+                emitted_text |= event == "delta" and bool(data.get("text"))
+                emitted_tool |= event == "tool_start"
+
+        emit("session", {"session_id": session_id})
         if self.config.configured:
             try:
                 # Voice analysis may contain private emotional evidence, so this
                 # path intentionally stays on the local function-calling route.
-                result = self._chat_with_deepseek(message, context)
+                result = self._chat_with_deepseek(message, context, emit if on_event else None)
+            except StreamCancelled:
+                raise
             except Exception as exc:
+                if emitted_text or emitted_tool:
+                    raise
                 fallback_reason = self._fallback_reason(exc)
                 logger.exception("DeepSeek voice response failed (%s)", fallback_reason)
                 result = self._chat_locally(transcript, context, fallback_reason=fallback_reason)
         else:
             result = self._chat_locally(transcript, context)
 
+        if on_event and not emitted_text:
+            for call in result.tool_calls:
+                emit("tool_start", {"name": call["name"], "arguments": call["arguments"]})
+                emit("tool_result", {"name": call["name"], "result": call["result"]})
+            for chunk in self._response_chunks(result.response):
+                emit("delta", {"text": chunk})
         result.request_id = request_id
         self.memory.append_message(
             user_id,
@@ -239,9 +290,51 @@ class AgentOrchestrator:
         self.memory.record_tool_calls(user_id, session_id, request_id, result.tool_calls)
         return result
 
-    def stream(self, **kwargs: Any) -> Iterator[str]:
-        result = self.chat(**kwargs)
-        yield from self.stream_result(result)
+    def stream(self, *, cancelled: Event | None = None, **kwargs: Any) -> Iterator[str]:
+        cancelled = cancelled or Event()
+        events: Queue[Any] = Queue()
+
+        def emit(event: str, data: dict[str, Any]) -> None:
+            if cancelled.is_set():
+                raise StreamCancelled()
+            if event == "delta" and not data.get("text"):
+                return
+            events.put(self._sse(event, data))
+
+        def run() -> None:
+            try:
+                analysis = kwargs.pop("audio_analysis", None)
+                result = (
+                    self.chat_from_audio(analysis, **kwargs, on_event=emit)
+                    if analysis is not None else self.chat(**kwargs, on_event=emit)
+                )
+                emit("final", result.to_dict())
+                emit("done", {"ok": True})
+            except StreamCancelled:
+                pass
+            except Exception as exc:
+                events.put(exc)
+            finally:
+                events.put(None)
+
+        Thread(target=run, daemon=True).start()
+        started = False
+        try:
+            while not cancelled.is_set():
+                try:
+                    event = events.get(timeout=0.25)
+                except Empty:
+                    if started:
+                        yield ": keep-alive\n\n"
+                    continue
+                if event is None:
+                    break
+                if isinstance(event, Exception):
+                    raise event
+                started = True
+                yield event
+        finally:
+            cancelled.set()
 
     def stream_result(self, result: ChatResult) -> Iterator[str]:
         yield self._sse("session", {"session_id": result.session_id, "provider": result.provider})
@@ -253,7 +346,10 @@ class AgentOrchestrator:
         yield self._sse("final", result.to_dict())
         yield self._sse("done", {"ok": True})
 
-    def _chat_with_deepseek(self, message: str, context: ToolContext) -> ChatResult:
+    def _chat_with_deepseek(
+        self, message: str, context: ToolContext,
+        on_event: Callable[[str, dict[str, Any]], None] | None = None,
+    ) -> ChatResult:
         now = datetime.now().astimezone()
         dated_prompt = (
             f"{CHAT_SYSTEM_PROMPT}\n"
@@ -266,6 +362,7 @@ class AgentOrchestrator:
         messages.extend(context.history)
         messages.append({"role": "user", "content": message})
         executed: list[dict[str, Any]] = []
+        spoken_parts: list[str] = []
         remaining_tool_tokens = self.config.max_tool_results_tokens
         for _ in range(self.max_tool_rounds):
             payload = {
@@ -279,20 +376,31 @@ class AgentOrchestrator:
                 "temperature": 0.4,
                 "max_tokens": self.config.max_tokens,
             }
-            raw = self._post_chat_with_length_retry(payload)
+            def on_delta(text: str) -> None:
+                spoken_parts.append(text)
+                if on_event:
+                    on_event("delta", {"text": text})
+
+            raw = self._post_chat_with_length_retry(payload, on_delta if on_event else None)
             assistant_message = raw["choices"][0]["message"]
             tool_calls = assistant_message.get("tool_calls") or []
             if not tool_calls:
                 content = str(assistant_message.get("content") or "").strip()
                 if not content:
                     raise ValueError("DeepSeek returned an empty response")
-                return ChatResult(content, "deepseek", context.session_id, executed)
+                return ChatResult("".join(spoken_parts).strip() if on_event else content, "deepseek", context.session_id, executed)
+            if on_event and assistant_message.get("content"):
+                on_delta("\n\n")
             messages.append(assistant_message)
             for call in tool_calls:
                 function = call.get("function") or {}
                 name = str(function.get("name") or "")
                 arguments = self._parse_arguments(function.get("arguments"))
+                if on_event:
+                    on_event("tool_start", {"name": name, "arguments": arguments})
                 result = self.tools.execute(name, arguments, context)
+                if on_event:
+                    on_event("tool_result", {"name": name, "result": result})
                 executed.append({"name": name, "arguments": arguments, "result": result})
                 tool_content = json.dumps(result, ensure_ascii=False)
                 if len(tool_content) > self.config.max_tool_result_chars:
@@ -424,10 +532,53 @@ class AgentOrchestrator:
         details = raw.get("incomplete_details") or {}
         return details.get("reason") in {"max_output_tokens", "length"}
 
-    def _post_chat_with_length_retry(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post_chat_stream(
+        self, payload: dict[str, Any], on_delta: Callable[[str], None],
+    ) -> dict[str, Any]:
+        content: list[str] = []
+        calls: dict[int, dict[str, Any]] = {}
+        finish_reason = None
+        stream = self.agent.post_stream(
+            self.config.chat_url,
+            headers={"Authorization": f"Bearer {self.config.api_key}", "Content-Type": "application/json"},
+            payload=payload,
+            timeout=self.config.timeout,
+        )
+        try:
+            for event in stream:
+                on_delta("")  # Check cancellation even while receiving tool arguments.
+                for choice in event.get("choices") or []:
+                    delta = choice.get("delta") or {}
+                    text = delta.get("content")
+                    if text:
+                        content.append(text)
+                        on_delta(text)
+                    for fragment in delta.get("tool_calls") or []:
+                        index = fragment["index"]
+                        call = calls.setdefault(index, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                        call["id"] += fragment.get("id") or ""
+                        function = fragment.get("function") or {}
+                        for key in ("name", "arguments"):
+                            call["function"][key] += function.get(key) or ""
+                    finish_reason = choice.get("finish_reason") or finish_reason
+        finally:
+            if hasattr(stream, "close"):
+                stream.close()
+        if finish_reason not in {"stop", "tool_calls", "length"}:
+            raise RuntimeError("Incomplete upstream response")
+        return {"choices": [{"finish_reason": finish_reason, "message": {
+            "role": "assistant", "content": "".join(content), "tool_calls": [calls[key] for key in sorted(calls)],
+        }}]}
+
+    def _post_chat_with_length_retry(
+        self, payload: dict[str, Any], on_delta: Callable[[str], None] | None = None,
+    ) -> dict[str, Any]:
         """Never return a visibly truncated chat/tool response."""
         headers = {"Authorization": f"Bearer {self.config.api_key}", "Content-Type": "application/json"}
-        raw = self.agent.post_json(self.config.chat_url, headers=headers, payload=payload, timeout=self.config.timeout)
+        raw = (
+            self._post_chat_stream(payload, on_delta) if on_delta
+            else self.agent.post_json(self.config.chat_url, headers=headers, payload=payload, timeout=self.config.timeout)
+        )
         choice = (raw.get("choices") or [{}])[0]
         if choice.get("finish_reason") != "length":
             return raw
@@ -449,7 +600,7 @@ class AgentOrchestrator:
             retry_payload.pop("tools", None)
             retry_payload.pop("tool_choice", None)
         retry_payload["messages"] = retry_messages
-        retried = self.agent.post_json(
+        retried = self._post_chat_stream(retry_payload, on_delta) if on_delta else self.agent.post_json(
             self.config.chat_url,
             headers=headers,
             payload=retry_payload,
@@ -907,4 +1058,4 @@ class AgentOrchestrator:
 
     @staticmethod
     def _sse(event: str, data: dict[str, Any]) -> str:
-        return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+        return f"event: {event}\ndata: {json.dumps(validate_event(event, data), ensure_ascii=False)}\n\n"

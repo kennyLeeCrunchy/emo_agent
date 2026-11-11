@@ -1,0 +1,24 @@
+{
+  "name": "@emo/app",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/App.tsx",
+    "./speech": "./src/speech.ts",
+    "./emotions": "./src/emotions.ts",
+    "./whiteNoise": "./src/whiteNoise.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "peerDependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "dependencies": {
+    "@radix-ui/react-tabs": "^1.1.13",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "tailwind-merge": "^2.6.0",
+    "@emo/api-client": "0.1.0"
+  }
+}

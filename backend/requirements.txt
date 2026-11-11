@@ -1,6 +1,7 @@
 fastapi
 uvicorn
 python-multipart
+edge-tts
 requests
 numpy
 pandas

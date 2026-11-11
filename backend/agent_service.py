@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import os
+import json
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 
 @dataclass
@@ -107,14 +108,37 @@ def default_post_json(url: str, headers: dict[str, str], payload: dict[str, Any]
     return response.json()
 
 
+def default_post_stream(url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float) -> Iterator[dict[str, Any]]:
+    import requests
+
+    with requests.post(url, headers=headers, json={**payload, "stream": True}, timeout=timeout, stream=True) as response:
+        response.raise_for_status()
+        response.encoding = "utf-8"
+        for line in response.iter_lines(chunk_size=1, decode_unicode=True):
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if not data:
+                continue
+            if data == "[DONE]":
+                return
+            event = json.loads(data)
+            if not isinstance(event, dict) or event.get("error"):
+                raise RuntimeError("Invalid upstream stream")
+            yield event
+        raise RuntimeError("Upstream stream ended before DONE")
+
+
 class EmotionCompanionAgent:
     def __init__(
         self,
         config: DeepSeekConfig | None = None,
         post_json: Callable[[str, dict[str, str], dict[str, Any], float], dict[str, Any]] | None = None,
+        post_stream: Callable[..., Iterator[dict[str, Any]]] | None = None,
     ) -> None:
         self.config = config or DeepSeekConfig.from_env()
         self.post_json = post_json or default_post_json
+        self.post_stream = post_stream or default_post_stream
 
 
 def local_template_response(agent_input: AgentInput, reason: str = "fallback") -> dict[str, Any]:

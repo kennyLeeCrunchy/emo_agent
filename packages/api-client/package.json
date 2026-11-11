@@ -1,0 +1,11 @@
+{
+  "name": "@emo/api-client",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/api.ts",
+    "./api": "./src/api.ts",
+    "./types": "./src/types.ts",
+    "./recording": "./src/recording.ts"
+  }
+}

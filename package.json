@@ -1,0 +1,21 @@
+{
+  "name": "emo-agent-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "frontend",
+    "Sites/hosted-site"
+  ],
+  "scripts": {
+    "build:packages": "node tools/build-packages.mjs",
+    "build:local": "npm run build --workspace=emo-agent-frontend",
+    "build:sites": "npm run build --workspace=emo-agent-sites",
+    "test:client": "node --test tests/test_speech_client.mjs tests/test_proxy_stream.mjs",
+    "check:boundaries": "node tools/check-boundaries.mjs",
+    "release:sites": "npm run build:packages && node tools/prepare-sites-release.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
