@@ -12,6 +12,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from backend.memory_schema import initialize_memory
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MEMORY_DB = PROJECT_ROOT / "backend" / "data" / "emo_agent_memory.sqlite3"
@@ -60,11 +62,11 @@ class MemoryService:
         self._lock = threading.RLock()
         self._connection = sqlite3.connect(self.database, check_same_thread=False)
         self._connection.row_factory = sqlite3.Row
-        with self._lock:
-            self._connection.execute("PRAGMA foreign_keys = ON")
-            if self.database != ":memory:":
-                self._connection.execute("PRAGMA journal_mode = WAL")
-            self._create_schema()
+        try:
+            initialize_memory(self._connection)
+        except Exception:
+            self._connection.close()
+            raise
 
     @classmethod
     def from_env(cls) -> "MemoryService":
@@ -74,98 +76,6 @@ class MemoryService:
     def close(self) -> None:
         with self._lock:
             self._connection.close()
-
-    def _create_schema(self) -> None:
-        self._connection.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS sessions (
-                session_id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT '新会话',
-                current_emotion TEXT,
-                current_confidence REAL,
-                latest_analysis_json TEXT NOT NULL DEFAULT '{}',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_sessions_user_updated
-                ON sessions(user_id, updated_at DESC);
-
-            CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
-                request_id TEXT,
-                role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-                content TEXT NOT NULL,
-                emotion TEXT,
-                audio_url TEXT,
-                created_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_messages_session_id
-                ON messages(session_id, id);
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_request_role
-                ON messages(session_id, request_id, role) WHERE request_id IS NOT NULL;
-
-            CREATE TABLE IF NOT EXISTS tool_calls (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
-                request_id TEXT,
-                name TEXT NOT NULL,
-                arguments_json TEXT NOT NULL,
-                result_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_tools_session_id
-                ON tool_calls(session_id, id);
-
-            CREATE TABLE IF NOT EXISTS emotion_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT NOT NULL,
-                session_id TEXT REFERENCES sessions(session_id) ON DELETE SET NULL,
-                source TEXT NOT NULL,
-                emotion TEXT,
-                confidence REAL,
-                summary TEXT NOT NULL,
-                triggers_json TEXT NOT NULL DEFAULT '[]',
-                dedupe_key TEXT UNIQUE,
-                created_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_events_user_created
-                ON emotion_events(user_id, created_at DESC);
-
-            CREATE TABLE IF NOT EXISTS preferences (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT NOT NULL,
-                preference_key TEXT NOT NULL,
-                preference_value TEXT NOT NULL,
-                source TEXT NOT NULL,
-                confirmed INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                UNIQUE(user_id, preference_key)
-            );
-
-            CREATE TABLE IF NOT EXISTS session_summaries (
-                session_id TEXT PRIMARY KEY REFERENCES sessions(session_id) ON DELETE CASCADE,
-                user_id TEXT NOT NULL,
-                summary_json TEXT NOT NULL DEFAULT '{}',
-                summarized_through_message_id INTEGER NOT NULL DEFAULT 0,
-                source_message_count INTEGER NOT NULL DEFAULT 0,
-                summary_version INTEGER NOT NULL DEFAULT 0,
-                model TEXT NOT NULL DEFAULT '',
-                cooldown_until TEXT,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_session_summaries_user_updated
-                ON session_summaries(user_id, updated_at DESC);
-            """
-        )
-        # 老库迁移：messages 加 audio_url 列（新库的 CREATE TABLE 已含）
-        columns = {row[1] for row in self._connection.execute("PRAGMA table_info(messages)")}
-        if "audio_url" not in columns:
-            self._connection.execute("ALTER TABLE messages ADD COLUMN audio_url TEXT")
-        self._connection.commit()
 
     @staticmethod
     def _identity(value: Any, default: str) -> str:
@@ -247,7 +157,8 @@ class MemoryService:
 
     def delete_user_memory(self, user_id: str) -> dict[str, int]:
         user_id = self._identity(user_id, "local-user")
-        with self._lock:
+        with self._lock, self._connection:
+            self._connection.execute("DELETE FROM memory_items WHERE user_id = ?", (user_id,))
             event_count = self._connection.execute(
                 "DELETE FROM emotion_events WHERE user_id = ?", (user_id,)
             ).rowcount
@@ -257,7 +168,6 @@ class MemoryService:
             session_count = self._connection.execute(
                 "DELETE FROM sessions WHERE user_id = ?", (user_id,)
             ).rowcount
-            self._connection.commit()
         return {
             "sessions": session_count,
             "events": event_count,
