@@ -1,0 +1,6 @@
+.godot/
+assets/*.png
+assets/*.ico
+assets/*.import
+*.exe
+*.pck
