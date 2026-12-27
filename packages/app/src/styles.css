@@ -219,3 +219,22 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 @media (max-width:1100px){.app-grid{grid-template-columns:236px minmax(460px,1fr)}.right-sidebar{display:none}.format-hint{display:none}}
 @media (max-width:760px){.topbar{height:68px;padding:0 14px}.brand-copy span,.profile-button,.header-emotion{display:none}.header-actions{gap:7px}.app-grid{height:calc(100vh - 68px);display:block}.left-sidebar{display:none}.main-stage{height:100%}.voice-stage{flex-basis:255px}.messages-list{padding-inline:13px}.figma-composer{padding:10px}.text-input-shell{padding-inline:8px}.message-stack{max-width:82%}.mood-columns{grid-template-columns:1fr}.round-action{width:44px;height:44px}.text-input-shell{height:44px}.message-bubble{font-size:14px}.text-input-shell input{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+.personal-memory { overflow-wrap: anywhere; }
+.personal-memory form { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.personal-memory input, .personal-memory select, .personal-memory button {
+  color: inherit; border:1px solid #ad9cde45; border-radius:8px; padding:6px 10px;
+  background:#9984d418; font-size:14px;
+}
+.personal-memory input { min-width:0; flex:1 1 150px; }
+.personal-memory option { color:#262236; background:white; }
+.personal-memory article { border-top:1px solid #ad9cde35; padding:12px 0; }
+.personal-memory article p { white-space:pre-wrap; margin:5px 0 8px; }
+.personal-memory button { cursor:pointer; margin-right:4px; }
+.personal-memory button:hover { background:#9984d442; }
+.personal-memory small { opacity:.8; }
+.personal-memory [role="alert"] { color:#ffbdbc; }
+
+.personal-memory .memory-removal { padding:12px; margin-top:10px; border:1px solid #d9829760; border-radius:10px; }
+.personal-memory .memory-removal label { display:block; margin:8px 0; }
+.personal-memory .memory-removal input { accent-color:#ba99ff; }

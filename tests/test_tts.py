@@ -5,7 +5,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import owner_client as TestClient
 
 from backend.agent_service import DeepSeekConfig, EmotionCompanionAgent
 from backend.fastapi_app import create_app

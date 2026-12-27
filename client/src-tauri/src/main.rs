@@ -93,11 +93,14 @@ fn set_deepseek_key(key: String) -> Result<(), String> {
     std::fs::write(settings_path(), text).map_err(|err| err.to_string())
 }
 
-fn spawn_backend(port: u16) -> std::io::Result<Child> {
+fn spawn_backend(port: u16, token: &str) -> std::io::Result<Child> {
     let mut command = Command::new(python_exe());
     command
         .args(["-m", "backend.run_fastapi", "--host", "127.0.0.1", "--port", &port.to_string()])
         .current_dir(repo_root())
+        .env("EMO_AGENT_DESKTOP", "1")
+        .env("EMO_AGENT_PUBLIC_MODE", "0")
+        .env("EMO_AGENT_LOCAL_TOKEN", token)
         .env("PYTHONUNBUFFERED", "1");
     // 客户端设置里配置的 Key 优先于继承的环境变量
     if let Some(key) = read_deepseek_key() {
@@ -161,7 +164,10 @@ fn fatal_messagebox(_message: &str) {}
 
 fn main() {
     let port = free_port();
-    let mut child = match spawn_backend(port) {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes).expect("Windows random source unavailable");
+    let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    let mut child = match spawn_backend(port, &token) {
         Ok(child) => child,
         Err(err) => {
             let message = format!("无法启动 Python 后端: {err}");
@@ -191,7 +197,7 @@ fn main() {
         std::thread::sleep(POLL_INTERVAL);
     }
 
-    let url = format!("http://127.0.0.1:{port}");
+    let url = format!("http://127.0.0.1:{port}/#emo-token={token}");
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![get_deepseek_key, set_deepseek_key])
         .manage(Mutex::new(Some(child)))

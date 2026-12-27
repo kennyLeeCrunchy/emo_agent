@@ -3,11 +3,13 @@
 import re
 import sqlite3
 import tempfile
+import time
 from contextlib import closing
 from pathlib import Path
 
 BASE = Path(__file__).with_name("memory_v0.sql").read_text(encoding="utf-8")
 EXTENSION = Path(__file__).with_name("memory_v1.sql").read_text(encoding="utf-8")
+IDENTITY = Path(__file__).with_name("memory_v2.sql").read_text(encoding="utf-8")
 LEGACY = ("sessions", "messages", "tool_calls", "emotion_events", "preferences", "session_summaries")
 
 
@@ -27,10 +29,12 @@ def _expected():
         legacy = _schema(db)
         db.executescript(EXTENSION)
         current = _schema(db)
-    return legacy, current
+        db.executescript(IDENTITY)
+        identity = _schema(db)
+    return legacy, current, identity
 
 
-V0, V1 = _expected()
+V0, V1, V2 = _expected()
 OLD_MESSAGES = V0["messages"].replace("audio_url TEXT, ", "")
 APPENDED_AUDIO = OLD_MESSAGES.removesuffix(" )") + ", audio_url TEXT)"
 
@@ -41,7 +45,7 @@ def _check_schema(actual, version):
     missing_audio = version == 0 and actual.get("messages") == OLD_MESSAGES
     if missing_audio:
         actual["messages"] = V0["messages"]
-    if actual != (V1 if version else V0):
+    if actual != (V0, V1, V2)[version]:
         raise ValueError(f"Unrecognized memory database schema v{version}")
     return missing_audio
 
@@ -57,9 +61,9 @@ def _check_data(db):
             raise ValueError(f"Cross-user session reference in {table}")
 
 
-def _snapshot(path):
+def _snapshot(path, version):
     # A second reader sees the committed v0 while BEGIN IMMEDIATE excludes writers.
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".v0-",
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + f".v{version}-",
                                      suffix=".sqlite3", delete=False) as file:
         backup = Path(file.name)
     try:
@@ -96,27 +100,40 @@ def initialize_memory(db: sqlite3.Connection) -> None:
     with db:
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1):
+        if version not in (0, 1, 2):
             raise ValueError(f"Unsupported memory schema version {version}")
         actual = _schema(db)
-        if version == 1:
+        if version == 2:
             _check_schema(actual, version)
         else:
-            if not actual:
+            if not actual and version == 0:
                 _apply(db, BASE)
                 actual = _schema(db)
             missing_audio = _check_schema(actual, version)
             _check_data(db)
             before = _counts(db)
-            if filename and any(before):
-                _snapshot(Path(filename))
+            if filename and (any(before) or (version and db.execute("SELECT 1 FROM memory_items LIMIT 1").fetchone())):
+                _snapshot(Path(filename), version)
             if missing_audio:
                 db.execute("ALTER TABLE messages ADD COLUMN audio_url TEXT")
-            _apply(db, EXTENSION)
-            _check_schema(_schema(db), 1)
+            if version == 0:
+                _apply(db, EXTENSION)
+            _apply(db, IDENTITY)
+            _check_schema(_schema(db), 2)
             _check_data(db)
             if before != _counts(db):
                 raise ValueError("Memory migration changed legacy row counts")
-            db.execute("PRAGMA user_version = 1")
+            db.execute("PRAGMA user_version = 2")
     if filename:
-        db.execute("PRAGMA journal_mode = WAL")
+        # A concurrent first launch can hold a shared lock while another connection
+        # upgrades to WAL. SQLite may reject that upgrade without its busy timeout.
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                if db.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+                    db.execute("PRAGMA journal_mode = WAL").fetchone()
+                break
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.025)

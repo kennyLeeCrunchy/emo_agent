@@ -132,8 +132,7 @@ def trusted_user_id(request: Request, settings: SecuritySettings, claimed: objec
             settings.proxy_secret.encode("utf-8"), raw.encode("utf-8"), hashlib.sha256
         ).hexdigest()
         return f"site-{digest[:32]}"
-    clean = str(claimed or request.headers.get("X-User-Id") or "local-user").strip()[:128]
-    return clean or "local-user"
+    return request.state.user
 
 
 class SlidingWindowLimiter:

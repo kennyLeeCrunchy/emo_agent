@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
 import shutil
 import uuid
 from threading import Event
@@ -15,6 +17,9 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import iterate_in_threadpool
 
+from backend.identity_service import Access
+from backend.memory_api import register
+from backend.personal_memory import Problem
 from backend.contracts import ChatRequest, ChatResponse, PROTOCOL_VERSION
 from backend.agent_service import EmotionCompanionAgent
 from backend.agent_orchestrator import AgentOrchestrator, ContextCompactionUnavailable
@@ -60,6 +65,7 @@ def save_session_audio(
     audio_bytes: bytes,
     filename: str | None,
     content_type: str | None,
+    audio_root: Path,
 ) -> str | None:
     """Persist one uploaded/recorded clip; returns its replayable /api URL."""
     if not audio_bytes:
@@ -72,7 +78,7 @@ def save_session_audio(
         return None
     safe_user = Path(user_id).name
     safe_session = Path(session_id).name
-    directory = AUDIO_ROOT / safe_user / safe_session
+    directory = audio_root / safe_user / safe_session
     directory.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}{suffix}"
     (directory / name).write_bytes(audio_bytes)
@@ -95,6 +101,17 @@ def create_app(
     orchestrator = orchestrator or AgentOrchestrator(agent=agent, memory=memory)
     orchestrator.max_tool_rounds = min(orchestrator.max_tool_rounds, security.llm_max_tool_rounds)
     app = FastAPI(title="Emo Agent Local Backend", version="0.2.0")
+    access = Access(memory, security.public_mode)
+    app.state.access = access
+    audio_root = (Path(memory.database).resolve().parent / "audio"
+                  if memory.database != ":memory:" else AUDIO_ROOT)
+    if os.name == "nt":
+        # Support long profile paths consistently for recording, playback and cleanup.
+        root = str(audio_root.resolve())
+        if root.startswith("\\\\"):
+            root = "UNC" + root[1:]
+        audio_root = Path("\\\\?\\" + root)
+    register(app, memory, access, audio_root)
     limiter = SlidingWindowLimiter()
     llm_quota = PersistentDailyQuota(security.llm_budget_db)
     analysis_slots = asyncio.Semaphore(security.max_concurrent_analysis)
@@ -108,9 +125,12 @@ def create_app(
                 return JSONResponse(status_code=401, content={"ok": False, "error": "unauthorized"})
             if security.public_mode and not request.headers.get("X-Emo-User-Id", "").strip():
                 return JSONResponse(status_code=401, content={"ok": False, "error": "trusted_identity_missing"})
-            identity = request.headers.get("X-Emo-User-Id") or (
-                request.client.host if request.client else "unknown"
-            )
+            try:
+                request.state.user = (trusted_user_id(request, security) if security.public_mode
+                                      else access.authorize(request))
+            except Problem as exc:
+                return JSONResponse({"ok": False, "error": exc.reason}, status_code=exc.code)
+            identity = request.state.user
             expensive = request.url.path in {"/api/analyze-audio", "/api/agent/chat", "/api/agent/chat/stream"}
             limit = security.expensive_requests_per_minute if expensive else security.requests_per_minute
             if not limiter.allow(f"{identity}:{request.url.path}", limit):
@@ -125,12 +145,6 @@ def create_app(
         response.headers["Permissions-Policy"] = "camera=(), geolocation=()"
         response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
         return response
-
-    def request_user(request: Request, claimed: object = None) -> str:
-        try:
-            return trusted_user_id(request, security, claimed)
-        except ValueError as exc:
-            raise ValueError(str(exc)) from exc
 
     def reserve_llm_budget(user_id: str, cost: int | None = None) -> bool:
         """Reserve bounded credits before a paid DeepSeek request leaves this machine."""
@@ -239,7 +253,7 @@ def create_app(
             normalized_type = str(content_type or "application/octet-stream").split(";", 1)[0].lower()
             if normalized_type not in allowed_types:
                 return JSONResponse(status_code=415, content={"ok": False, "error": "unsupported_audio_type"})
-            user_id = request_user(request)
+            user_id = request.state.user
             if not reserve_llm_budget(user_id, cost=security.llm_max_tool_rounds):
                 return JSONResponse(
                     status_code=429,
@@ -259,7 +273,7 @@ def create_app(
                 analysis = result.get("analysis") or {}
                 session = memory.ensure_session(user_id, request.headers.get("X-Session-Id") or None)
                 audio_url = save_session_audio(
-                    user_id, session["session_id"], audio_bytes, filename, content_type
+                    user_id, session["session_id"], audio_bytes, filename, content_type, audio_root
                 )
                 if "text/event-stream" in request.headers.get("accept", ""):
                     cancelled = Event()
@@ -311,11 +325,13 @@ def create_app(
     def get_session_audio(
         request: Request, session_id: str, filename: str, user_id: str = "local-user"
     ) -> Any:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
         if not memory.get_session(user_id, session_id):
             return JSONResponse(status_code=404, content={"ok": False, "error": "session_not_found"})
+        if not re.fullmatch(r"[\w-]+\.(wav|mp3|webm|m4a|flac|ogg)", filename):
+            return JSONResponse(status_code=404, content={"ok": False, "error": "audio_not_found"})
         safe_name = Path(filename).name
-        path = AUDIO_ROOT / Path(user_id).name / Path(session_id).name / safe_name
+        path = audio_root / Path(user_id).name / Path(session_id).name / safe_name
         if not path.is_file():
             return JSONResponse(status_code=404, content={"ok": False, "error": "audio_not_found"})
         return FileResponse(path, media_type=AUDIO_EXTENSIONS.get(path.suffix.lower(), "application/octet-stream"))
@@ -327,7 +343,7 @@ def create_app(
             message = str(payload.get("message") or "")
             if len(message.strip()) > agent.config.max_input_chars:
                 return JSONResponse(status_code=422, content={"ok": False, "error": "message_too_long"})
-            user_id = request_user(request, payload.get("user_id"))
+            user_id = request.state.user
             quota_cost = (
                 security.llm_web_search_cost
                 if (
@@ -346,8 +362,8 @@ def create_app(
                 session_id=payload.get("session_id"),
                 user_id=user_id,
                 request_id=payload.get("request_id"),
-                history=payload.get("history") or [],
-                latest_analysis=payload.get("latest_analysis") or {},
+                history=[],
+                latest_analysis={},
             )
             return result.to_dict()
         except ContextCompactionUnavailable as exc:
@@ -374,7 +390,7 @@ def create_app(
             return JSONResponse(status_code=422, content={"ok": False, "error": "invalid_request", "message": "message must not be empty"})
         if len(message) > agent.config.max_input_chars:
             return JSONResponse(status_code=422, content={"ok": False, "error": "message_too_long"})
-        user_id = request_user(request, payload.get("user_id"))
+        user_id = request.state.user
         quota_cost = (
             security.llm_web_search_cost
             if (
@@ -395,8 +411,8 @@ def create_app(
             session_id=payload.get("session_id"),
             user_id=user_id,
             request_id=payload.get("request_id"),
-            history=payload.get("history") or [],
-            latest_analysis=payload.get("latest_analysis") or {},
+            history=[],
+            latest_analysis={},
         )
         try:
             first_event = next(events)
@@ -411,12 +427,12 @@ def create_app(
 
     @app.get("/api/sessions")
     def list_sessions(request: Request, user_id: str = "local-user") -> dict[str, Any]:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
         return {"ok": True, "sessions": memory.list_sessions(user_id)}
 
     @app.get("/api/sessions/{session_id}")
     def get_session(request: Request, session_id: str, user_id: str = "local-user") -> Any:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
         session = memory.get_session(user_id, session_id)
         if not session:
             return JSONResponse(status_code=404, content={"ok": False, "error": "session_not_found"})
@@ -428,10 +444,12 @@ def create_app(
 
     @app.delete("/api/sessions/{session_id}")
     def delete_session(request: Request, session_id: str, user_id: str = "local-user") -> Any:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
+        if not re.fullmatch(r"[\w.-]+", session_id) or session_id.endswith("."):
+            return JSONResponse(status_code=422, content={"ok": False, "error": "invalid_session"})
         if not memory.delete_session(user_id, session_id):
             return JSONResponse(status_code=404, content={"ok": False, "error": "session_not_found"})
-        user_audio_dir = AUDIO_ROOT / Path(user_id).name
+        user_audio_dir = audio_root / Path(user_id).name
         shutil.rmtree(user_audio_dir / Path(session_id).name, ignore_errors=True)
         # 用户目录空了就一并移除，避免留下空壳目录
         try:
@@ -442,12 +460,12 @@ def create_app(
 
     @app.get("/api/memory/summary")
     def memory_summary(request: Request, user_id: str = "local-user", session_id: str | None = None) -> dict[str, Any]:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
         return {"ok": True, **memory.summary(user_id, session_id)}
 
     @app.post("/api/memory/events", response_model=None)
     def memory_event(request: Request, payload: dict[str, Any] = Body(...)) -> Any:
-        user_id = request_user(request, payload.get("user_id"))
+        user_id = request.state.user
         session_id = payload.get("session_id")
         if session_id:
             try:
@@ -456,13 +474,15 @@ def create_app(
                 return JSONResponse(status_code=403, content={"ok": False, "error": "session_forbidden", "message": str(exc)})
         result = memory.write_memory(user_id, session_id, payload)
         status_code = 200 if result.get("ok") else 422
+        if result.get("error") in ("use_versioned_update", "resolve_candidate_first", "reconfirmation_required"):
+            status_code = 409
         return JSONResponse(status_code=status_code, content=result)
 
     @app.delete("/api/memory")
     def delete_memory(request: Request, user_id: str = "local-user") -> Any:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
         result = memory.delete_user_memory(user_id)
-        shutil.rmtree(AUDIO_ROOT / Path(user_id).name, ignore_errors=True)
+        shutil.rmtree(audio_root / Path(user_id).name, ignore_errors=True)
         return {"ok": True, "deleted": result}
 
     @app.get("/api/emotion/curve")
@@ -473,7 +493,7 @@ def create_app(
         session_id: str | None = None,
         range: str = "month",
     ) -> Any:
-        user_id = request_user(request, user_id)
+        user_id = request.state.user
         if scope == "memory":
             return {"ok": True, **memory.emotion_trend(user_id, range)}
         if scope == "session" and session_id:

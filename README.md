@@ -8,6 +8,14 @@
 
 情绪分析仅作参考，不构成心理或医疗诊断。
 
+## 个人记忆与登录
+
+本机用下面的 Python 命令启动服务，打开终端显示的 **Private local access** 链接。开发时若使用 Vite，把该链接的端口换成 Vite 实际端口，保留井号后的临时凭证。重启后端后请重新打开新链接。链接等同本人访问权限，请勿共享或记录到公共日志。也可以事先设置随机的 `EMO_AGENT_LOCAL_TOKEN`（至少 32 位 URL 安全字符），自行使用 `/#emo-token=凭证`。不要将本地服务绑定到公网。
+
+桌面版需要重新构建 Tauri 和前端，两者自动完成本机凭证交接。桌面默认数据目录为 `%LOCALAPPDATA%/EmoAgent/data`，源码开发默认仍用 `backend/data/emo_agent_memory.sqlite3`。指定 `EMO_AGENT_MEMORY_DB` 可让开发端指向同一档案。旧库有数据时先阅读[身份绑定与离线迁移](architecture/P3.2-统一用户身份与记忆CRUD.md)，不要直接覆盖。
+
+进入情绪页的「个人记忆」，按全局或项目 ID 管理记录。模型提出的偏好需要确认才能生效。默认不会把通用偏好注入云端；原有 DeepSeek 对话与在线朗读仍会发送各自需要的文字。
+
 ## 本地运行
 
 需要 Python 3.10+ 和 Node.js。

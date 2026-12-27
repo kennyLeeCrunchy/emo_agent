@@ -8,6 +8,7 @@ description = "Desktop shell that hosts the Emo Agent local Python backend"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+getrandom = "0.3"
 tauri = { version = "2", features = [] }
 serde_json = "1"
 

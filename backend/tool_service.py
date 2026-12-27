@@ -16,6 +16,7 @@ class ToolContext:
     history: list[dict[str, str]] = field(default_factory=list)
     latest_analysis: dict[str, Any] = field(default_factory=dict)
     memory_context: str = ""
+    message_id: int | None = None
 
 
 class EmotionToolService:
@@ -197,17 +198,22 @@ class EmotionToolService:
             context.user_id,
             str(arguments.get("query") or arguments.get("text") or ""),
             arguments.get("limit") or 8,
+            outbound=True,
         )
 
     def _memory_write(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         kind = str(arguments.get("kind") or "")
+        if kind == "preference" and any(term in context.current_message for term in (
+            "别记住", "不要记住", "不要记", "不用记", "忘掉", "假如", "假设", "密码", "密钥", "验证码"
+        )):
+            return {"ok": False, "available": True, "error": "preference_not_explicit"}
         if kind == "preference" and not any(
             term in context.current_message for term in ("记住", "以后请", "我喜欢", "我不喜欢", "偏好")
         ):
             return {"ok": False, "available": True, "error": "preference_not_explicit"}
         if kind in {"emotion_event", "trigger", "summary"} and not context.latest_analysis.get("fusion_prediction"):
             return {"ok": False, "available": True, "error": "structured_analysis_required"}
-        return self.memory.write_memory(context.user_id, context.session_id, arguments)
+        return self.memory.write_memory(context.user_id, context.session_id, arguments, proposal=True, message_id=context.message_id)
 
     def _report_generation(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         analysis = context.latest_analysis

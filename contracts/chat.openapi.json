@@ -82,39 +82,6 @@
   },
   "components": {
     "schemas": {
-      "Body_analyze_audio_api_analyze_audio_post": {
-        "properties": {
-          "file": {
-            "anyOf": [
-              {
-                "type": "string",
-                "contentMediaType": "application/octet-stream"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File"
-          }
-        },
-        "type": "object",
-        "title": "Body_analyze_audio_api_analyze_audio_post"
-      },
-      "Body_synthesize_speech_api_tts_post": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 12000,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "Body_synthesize_speech_api_tts_post"
-      },
       "ChatRequest": {
         "properties": {
           "message": {

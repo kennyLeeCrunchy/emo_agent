@@ -329,3 +329,21 @@ test("done completes the reply even if the server leaves the connection open", a
   assert.equal(reply.response, "finished");
   assert.equal(cancelled, true);
 });
+
+test("local profile credentials stay on API requests, including voice replay", async () => {
+  const api = await import(apiUrl + "#profile");
+  mock.method(globalThis, "fetch", async (path, init) => {
+    assert.equal(init.headers.get("Authorization"), "Bearer owner");
+    assert.equal(init.mode, "same-origin");
+    assert.equal(init.redirect, "error");
+    if (path === "/api/me") return Response.json({ user_id: "local" });
+    assert.equal(path, "/api/audio/s/a.wav");
+    return new Response("wav");
+  });
+  assert.equal(await api.connectLocal("owner"), "local");
+  const signal = new AbortController().signal;
+  await assert.rejects(api.playbackUrl("https://example.org/clip", signal));
+  const url = await api.playbackUrl("/api/audio/s/a.wav", signal);
+  assert.ok(url.startsWith("blob:"));
+  URL.revokeObjectURL(url);
+});

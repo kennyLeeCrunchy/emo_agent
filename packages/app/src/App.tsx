@@ -1,3 +1,4 @@
+import { PersonalMemory } from "./PersonalMemory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -32,7 +33,7 @@ import {
   Wind,
   X
 } from "lucide-react";
-import { AgentStreamError, analyzeAudioBlob, chatWithAgent, deleteSession, deleteUserMemory, fetchEmotionTrend, fetchHealth, fetchMemorySummary, fetchSession, listSessions, streamAgentChat, writeMemoryEvent } from "@emo/api-client/api";
+import { playbackUrl, AgentStreamError, analyzeAudioBlob, chatWithAgent, deleteSession, deleteUserMemory, fetchEmotionTrend, fetchHealth, fetchMemorySummary, fetchSession, listSessions, streamAgentChat, writeMemoryEvent } from "@emo/api-client/api";
 import { SpeechQueue, type SpeechState } from "./speech";
 import { emotionInfo, formatPercent } from "./emotions";
 
@@ -124,17 +125,22 @@ function newRequestId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function getLocalUserId() {
-  const storageKey = "emo-agent-local-user-id";
-  try {
-    const existing = window.localStorage.getItem(storageKey);
-    if (existing) return existing;
-    const created = `local-${newRequestId()}`;
-    window.localStorage.setItem(storageKey, created);
-    return created;
-  } catch {
-    return "local-user";
-  }
+function Recording({ path }: { path: string }) {
+  const [src, setSrc] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    let owned: string | undefined;
+    setSrc(undefined);
+    setFailed(false);
+    playbackUrl(path, controller.signal).then(url => {
+      if (url !== path) owned = url;
+      if (!controller.signal.aborted) setSrc(url);
+      else if (owned) URL.revokeObjectURL(owned);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => { controller.abort(); if (owned) URL.revokeObjectURL(owned); };
+  }, [path]);
+  return failed ? <span>录音暂时无法播放</span> : <audio className="message-audio" controls preload="metadata" src={src} />;
 }
 
 function sessionTime(value: string) {
@@ -398,7 +404,8 @@ export interface DesktopServices {
   invoke(command: string, args?: Record<string, unknown>): Promise<unknown>;
 }
 
-export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
+export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopServices; userId?: string } = {}) {
+  const [memoryEpoch, setMemoryEpoch] = useState(0);
   const isDesktopShell = Boolean(desktop);
   const tauriInvoke = (command: string, args?: Record<string, unknown>) => desktop?.invoke(command, args) ?? Promise.resolve();
   const invokeWindowCommand = (command: string) => tauriInvoke(`plugin:window|${command}`);
@@ -420,7 +427,6 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
   // the user has switched conversations while they were generating.
   const activeSessionRef = useRef("");
   const viewVersionRef = useRef(0);
-  const [userId] = useState(getLocalUserId);
   const [uiState, setUiState] = useState<UiState>("idle");
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState("");
@@ -688,6 +694,7 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
     setClearMemoryError("");
     try {
       const counts = await deleteUserMemory(userId);
+      setMemoryEpoch(v => v + 1);
       setPendingClearMemory(false);
       startNewSession();
       void refreshSessions();
@@ -899,10 +906,6 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
     stopSpeech();
     if (voiceReplies && uiState !== "recording") speechQueue.start(assistantId);
     stickToBottomRef.current = true;
-    const history = messages.map((message) => ({
-      role: message.role === "ai" ? "assistant" as const : "user" as const,
-      content: message.text
-    }));
     setMessages((previous) => [
       ...previous,
       { id: userMessageId, role: "user", text, time: nowTime(), emotion: currentEmotion },
@@ -915,9 +918,7 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
       message: text,
       user_id: userId,
       session_id: sessionId || undefined,
-      request_id: newRequestId(),
-      history,
-      latest_analysis: analysis
+      request_id: newRequestId()
     };
     let activeSessionId = sessionId;
     let sameView = true;
@@ -1140,7 +1141,7 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
                             {message.searchStatus === "empty" && <><MicOff size={13} />联网搜索未获得可用来源</>}
                           </div>
                         )}
-                        {message.audioUrl && <audio className="message-audio" controls preload="metadata" src={message.audioUrl} />}
+                        {message.audioUrl && <Recording path={message.audioUrl} />}
                       </div>
                       <div className="message-meta">
                         <span>{message.time}</span>{message.emotion && <span style={{ color: currentColor }}>{message.emotion}</span>}
@@ -1193,6 +1194,7 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
             </Tabs.Content>
 
             <Tabs.Content value="mood" className="mood-tab">
+              {userId !== "proxy" && <PersonalMemory key={memoryEpoch} refresh={() => void refreshMemory()} />}
               <section className="mood-overview">
                 <div className="mood-ring" style={{ "--emotion": currentColor } as React.CSSProperties}><Activity size={22} /></div>
                 <div><small>本次情绪概览</small><strong>{currentEmotion}</strong><p>{analysis.fusion_prediction ? `融合置信度 ${formatPercent(analysis.fusion_confidence)}` : "完成一次语音分析后显示真实数据"}</p></div>
@@ -1237,7 +1239,7 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
                   <div className="reason-list">
                     {memorySummary?.long_term.preferences.length
                       ? memorySummary.long_term.preferences.map((item) => <p key={item.key}>{item.value}</p>)
-                      : <p>只有你明确表达后才会保存偏好</p>}
+                      : <p>暂无已确认偏好</p>}
                   </div>
                 </section>
               </div>
@@ -1345,7 +1347,7 @@ export default function App({ desktop }: { desktop?: DesktopServices } = {}) {
             <div className="dialog-copy">
               <h2 id="clear-memory-title">清空全部长期记忆？</h2>
               <p id="clear-memory-description">
-                将永久删除所有长期情绪事件、已确认的陪伴偏好，以及全部会话历史，聊天视图会回到新会话。
+                将永久删除所有个人记忆及版本、授权、情绪事件、偏好和会话历史，聊天视图会回到新会话。
               </p>
               <small>此操作不可撤销。</small>
             </div>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import threading
 import uuid
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from backend.memory_schema import initialize_memory
+from backend.personal_memory import PersonalMemory, Create, Evidence, Problem, Search
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +58,7 @@ class MemoryService:
     """Keep session context and durable, structured emotion memories in SQLite."""
 
     def __init__(self, database: str | Path = ":memory:") -> None:
+        self.allow_cloud_preferences = os.getenv("EMO_AGENT_CLOUD_PREFERENCES") == "1"
         self.database = str(database)
         if self.database != ":memory:":
             Path(self.database).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +67,7 @@ class MemoryService:
         self._connection.row_factory = sqlite3.Row
         try:
             initialize_memory(self._connection)
+            self.personal = PersonalMemory(self._connection, self._lock)
         except Exception:
             self._connection.close()
             raise
@@ -71,7 +75,12 @@ class MemoryService:
     @classmethod
     def from_env(cls) -> "MemoryService":
         configured = os.environ.get("EMO_AGENT_MEMORY_DB")
-        return cls(Path(configured) if configured else DEFAULT_MEMORY_DB)
+        if configured:
+            return cls(Path(configured).expanduser())
+        if os.environ.get("EMO_AGENT_DESKTOP") == "1":
+            from backend.profile_migration import desktop_database
+            return cls(desktop_database(DEFAULT_MEMORY_DB))
+        return cls(DEFAULT_MEMORY_DB)
 
     def close(self) -> None:
         with self._lock:
@@ -90,6 +99,8 @@ class MemoryService:
     ) -> dict[str, Any]:
         user_id = self._identity(user_id, "local-user")
         session_id = self._identity(session_id, uuid.uuid4().hex)
+        if not re.fullmatch(r"[\w.-]+", session_id) or session_id.endswith("."):
+            raise ValueError("Invalid session id")
         now = _now()
         with self._lock:
             existing = self._connection.execute(
@@ -143,7 +154,16 @@ class MemoryService:
         return result
 
     def delete_session(self, user_id: str, session_id: str) -> bool:
-        with self._lock:
+        with self.personal.transaction():
+            user_id = self._identity(user_id, "local-user")
+            session_id = self._identity(session_id, "")
+            self._connection.execute("""DELETE FROM memory_items WHERE user_id=? AND item_id IN
+                (SELECT item_id FROM memory_sources WHERE user_id=? GROUP BY item_id
+                 HAVING min(session_id IS ?) AND count(*)>0)""", (user_id,user_id,session_id))
+            self._connection.execute("""UPDATE memory_versions SET status='revoked',ended_at=?
+                WHERE user_id=? AND status IN ('active','candidate') AND (item_id,revision) IN
+                (SELECT item_id,revision FROM memory_sources WHERE user_id=? AND session_id=?)""",
+                (_now(),user_id,user_id,session_id))
             self._connection.execute(
                 "DELETE FROM emotion_events WHERE session_id = ? AND user_id = ?",
                 (self._identity(session_id, ""), self._identity(user_id, "local-user")),
@@ -152,19 +172,20 @@ class MemoryService:
                 "DELETE FROM sessions WHERE session_id = ? AND user_id = ?",
                 (self._identity(session_id, ""), self._identity(user_id, "local-user")),
             )
-            self._connection.commit()
         return cursor.rowcount > 0
 
     def delete_user_memory(self, user_id: str) -> dict[str, int]:
         user_id = self._identity(user_id, "local-user")
-        with self._lock, self._connection:
+        with self.personal.transaction():
+            preference_count = self._connection.execute(
+                "SELECT count(*) FROM memory_items WHERE user_id=? AND kind='preference'", (user_id,)
+            ).fetchone()[0]
+            self._connection.execute("DELETE FROM memory_grants WHERE user_id=?", (user_id,))
             self._connection.execute("DELETE FROM memory_items WHERE user_id = ?", (user_id,))
             event_count = self._connection.execute(
                 "DELETE FROM emotion_events WHERE user_id = ?", (user_id,)
             ).rowcount
-            preference_count = self._connection.execute(
-                "DELETE FROM preferences WHERE user_id = ?", (user_id,)
-            ).rowcount
+            self._connection.execute("DELETE FROM preferences WHERE user_id = ?", (user_id,))
             session_count = self._connection.execute(
                 "DELETE FROM sessions WHERE user_id = ?", (user_id,)
             ).rowcount
@@ -204,6 +225,7 @@ class MemoryService:
                     (session["session_id"], request_id, role, content, emotion, audio_url, now),
                 )
             except sqlite3.IntegrityError:
+                self._connection.rollback()
                 return None
             if role == "user" and session["title"] == "新会话":
                 self._connection.execute(
@@ -253,6 +275,17 @@ class MemoryService:
             for item in self.get_messages(user_id, session_id, limit=limit)
         ]
 
+    def recent_context(self, user_id: str, session_id: str, watermark: int) -> list[dict[str, str]]:
+        """Latest unsummarized turns after both compaction and forget barriers."""
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT role,content FROM messages m JOIN sessions s USING(session_id)
+                   LEFT JOIN memory_barriers b USING(session_id)
+                   WHERE s.user_id=? AND m.session_id=? AND m.id>max(?,coalesce(b.through_message_id,0))
+                   ORDER BY m.id DESC LIMIT 20""", (user_id,session_id,watermark)
+            ).fetchall()
+        return [dict(row) for row in reversed(rows)]
+
     def get_messages_after(
         self,
         user_id: str,
@@ -266,7 +299,7 @@ class MemoryService:
         with self._lock:
             rows = self._connection.execute(
                 """SELECT * FROM messages
-                   WHERE session_id = ? AND id > ?
+                   WHERE session_id = ? AND id > max(?,coalesce((SELECT through_message_id FROM memory_barriers b WHERE b.session_id=messages.session_id),0))
                    ORDER BY id LIMIT ?""",
                 (session_id, max(0, int(after_message_id)), limit),
             ).fetchall()
@@ -309,6 +342,11 @@ class MemoryService:
             return False
         now = _now()
         with self._lock:
+            if self._connection.execute(
+                "SELECT 1 FROM memory_barriers WHERE session_id=? AND through_message_id>=?",
+                (session_id, summarized_through_message_id),
+            ).fetchone():
+                return False
             row = self._connection.execute(
                 "SELECT summary_version FROM session_summaries WHERE session_id = ? AND user_id = ?",
                 (session_id, user_id),
@@ -496,6 +534,7 @@ class MemoryService:
         user_id: str,
         session_id: str | None,
         payload: dict[str, Any],
+        *, proposal: bool = False, message_id: int | None = None,
     ) -> dict[str, Any]:
         user_id = self._identity(user_id, "local-user")
         kind = _clip(payload.get("kind"), 40)
@@ -510,20 +549,15 @@ class MemoryService:
             value = _clip(payload.get("value") or payload.get("content"), 500)
             if not key or not value:
                 return {"ok": False, "available": True, "error": "preference_key_and_value_required"}
-            now = _now()
-            with self._lock:
-                self._connection.execute(
-                    """INSERT INTO preferences
-                       (user_id, preference_key, preference_value, source, confirmed, created_at, updated_at)
-                       VALUES (?, ?, ?, ?, 1, ?, ?)
-                       ON CONFLICT(user_id, preference_key) DO UPDATE SET
-                           preference_value = excluded.preference_value,
-                           source = excluded.source,
-                           confirmed = 1,
-                           updated_at = excluded.updated_at""",
-                    (user_id, key, value, _clip(payload.get("source"), 60) or "user_confirmed", now, now),
-                )
-                self._connection.commit()
+            sources = [Evidence(source_kind="message", source_ref=str(message_id),
+                                session_id=session_id)] if message_id else []
+            try:
+                entry = self.personal.write(user_id, Create(kind="preference", slot_key=key,
+                    content=value, candidate=proposal, sources=sources), producer="agent" if proposal else "compat")
+            except Problem as exc:
+                return {"ok":False,"available":True,"error":exc.reason}
+            if proposal:
+                return {"ok":True,"available":True,"kind":kind,"status":entry["status"]}
             return {"ok": True, "available": True, "kind": kind, "key": key, "value": value}
 
         content = _clip(payload.get("content") or payload.get("summary"), 1000)
@@ -553,7 +587,7 @@ class MemoryService:
             self._connection.commit()
         return {"ok": True, "available": True, "kind": kind, "event_id": cursor.lastrowid}
 
-    def search(self, user_id: str, query: str, limit: int = 8) -> dict[str, Any]:
+    def search(self, user_id: str, query: str, limit: int = 8, *, outbound: bool = False) -> dict[str, Any]:
         user_id = self._identity(user_id, "local-user")
         query = _clip(query, 200)
         limit = max(1, min(int(limit), 20))
@@ -562,28 +596,21 @@ class MemoryService:
             if query:
                 event_rows = self._connection.execute(
                     """SELECT * FROM emotion_events
-                       WHERE user_id = ? AND (summary LIKE ? OR triggers_json LIKE ? OR emotion LIKE ?)
+                       WHERE user_id = ? AND id NOT IN (SELECT event_id FROM excluded_events) AND (summary LIKE ? OR triggers_json LIKE ? OR emotion LIKE ?)
                        ORDER BY created_at DESC LIMIT ?""",
                     (user_id, pattern, pattern, pattern, limit),
                 ).fetchall()
-                preference_rows = self._connection.execute(
-                    """SELECT * FROM preferences
-                       WHERE user_id = ? AND confirmed = 1
-                         AND (preference_key LIKE ? OR preference_value LIKE ?)
-                       ORDER BY updated_at DESC LIMIT ?""",
-                    (user_id, pattern, pattern, limit),
-                ).fetchall()
             else:
                 event_rows = self._connection.execute(
-                    "SELECT * FROM emotion_events WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+                    "SELECT * FROM emotion_events WHERE user_id = ? AND id NOT IN (SELECT event_id FROM excluded_events) ORDER BY created_at DESC LIMIT ?",
                     (user_id, limit),
                 ).fetchall()
-                preference_rows = self._connection.execute(
-                    "SELECT * FROM preferences WHERE user_id = ? AND confirmed = 1 ORDER BY updated_at DESC LIMIT ?",
-                    (user_id, limit),
-                ).fetchall()
+            preference_rows = [] if outbound and not self.allow_cloud_preferences else self.personal.list(user_id, Search(kind="preference",query=query,limit=limit))
         events = [self._event_dict(row) for row in event_rows]
-        preferences = [self._preference_dict(row) for row in preference_rows]
+        preferences = [
+            self._preference_dict(row) for row in preference_rows
+            if row["decision_by"] == "user" and row["assertion_type"] != "tentative"
+        ]
         return {
             "available": True,
             "query": query,
@@ -599,7 +626,7 @@ class MemoryService:
         with self._lock:
             rows = self._connection.execute(
                 """SELECT * FROM emotion_events
-                   WHERE user_id = ? AND created_at >= ? AND emotion IS NOT NULL
+                   WHERE user_id = ? AND id NOT IN (SELECT event_id FROM excluded_events) AND created_at >= ? AND emotion IS NOT NULL
                    ORDER BY created_at""",
                 (user_id, threshold),
             ).fetchall()
@@ -704,9 +731,9 @@ class MemoryService:
     @staticmethod
     def _preference_dict(row: sqlite3.Row) -> dict[str, Any]:
         return {
-            "key": row["preference_key"],
-            "value": row["preference_value"],
-            "source": row["source"],
-            "confirmed": bool(row["confirmed"]),
-            "updated_at": row["updated_at"],
+            "key": row["slot_key"],
+            "value": row["content"],
+            "source": row["decision_by"],
+            "confirmed": row["decision_by"] == "user",
+            "updated_at": row["decided_at"],
         }

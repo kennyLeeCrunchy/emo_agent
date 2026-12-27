@@ -37,14 +37,17 @@ def artifacts():
             optional = "" if prop in schema.get("required", []) else "?"
             lines.append(f"  {prop}{optional}: {ts_type(value)};")
         lines.append("}")
+    import os
+    os.environ["EMO_AGENT_MEMORY_DB"] = ":memory:"
     from backend.fastapi_app import create_app
     from backend.agent_service import EmotionCompanionAgent, DeepSeekConfig
     from backend.memory_service import MemoryService
     from backend.security import SecuritySettings
     app = create_app(analyzer=object(), agent=EmotionCompanionAgent(config=DeepSeekConfig(api_key="")),
                      memory=MemoryService(), security=SecuritySettings(llm_budget_db=":memory:"), frontend_dist=None)
+    # Only export the chat routes and their transitive schema dependencies.
+    app.router.routes[:] = [r for r in app.routes if r.path.startswith("/api/agent/chat")]
     openapi = app.openapi()
-    openapi["paths"] = {path: value for path, value in openapi["paths"].items() if path.startswith("/api/agent/chat")}
     return {
         ROOT / "contracts/chat.openapi.json": json.dumps(openapi, ensure_ascii=False, indent=2) + "\n",
         ROOT / "contracts/sse.schema.json": json.dumps(schemas, ensure_ascii=False, indent=2) + "\n",

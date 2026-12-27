@@ -4,7 +4,7 @@ import json
 from threading import Event
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import owner_client as TestClient
 
 from backend.agent_orchestrator import AgentOrchestrator, StreamCancelled
 from backend.agent_service import DeepSeekConfig, EmotionCompanionAgent, default_post_stream
@@ -204,12 +204,12 @@ def test_audio_upload_can_stream_analysis_then_reply_without_losing_audio_histor
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.text.index("event: analysis") < response.text.index("event: delta")
     assert "我听见了。我们慢慢聊。" in response.text
-    saved = agent.memory.get_messages("u1", "s1")
+    saved = agent.memory.get_messages(client.app.state.access.profile["user_id"], "s1")
     assert len(saved) == 2
     assert saved[0]["content"] == "今天有点累。"
     assert saved[0]["audio_url"].startswith("/api/audio/s1/")
     assert saved[-1]["content"] == "我听见了。我们慢慢聊。"
-    assert agent.memory.get_session("u1", "s1")["latest_analysis"]["fusion_prediction"] == "sad"
+    assert agent.memory.get_session(client.app.state.access.profile["user_id"], "s1")["latest_analysis"]["fusion_prediction"] == "sad"
     assert requests[0]["messages"][-1]["content"].find("今天有点累") >= 0
 
 

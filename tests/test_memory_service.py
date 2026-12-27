@@ -149,7 +149,7 @@ def test_orchestrator_uses_backend_history_and_persists_reply() -> None:
 
 
 def test_memory_and_session_apis_return_real_data(tmp_path) -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     class FakeAnalyzer:
         def analyze(self, audio_bytes: bytes, filename=None, content_type=None) -> dict:
@@ -185,7 +185,7 @@ def test_memory_and_session_apis_return_real_data(tmp_path) -> None:
     assert summary["long_term"]["trend"]["event_count"] == 1
     assert trend["scope"] == "memory_trend"
 
-    memory.write_memory("u1", session_id, {
+    memory.write_memory(app.state.access.profile["user_id"], session_id, {
         "kind": "preference", "key": "style", "value": "温和", "confirmed": True
     })
     deleted = client.delete(f"/api/sessions/{session_id}", params={"user_id": "u1"})

@@ -39,12 +39,12 @@ def test_upgrade_preserves_legacy_and_backups(tmp_path, audio):
     for _ in range(3):
         with closing(MemoryService(path)) as service:
             db = service._connection
-            assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 2
             assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
             assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
             assert schema._counts(db) == (2,) * 6
             assert service.get_messages("a", "a")[0]["audio_url"] == ("audio/test.wav" if audio else None)
-            assert service.search("b", "lang")["preferences"][0]["value"] == "zh"
+            assert service.search("b", "lang")["preferences"] == []
             assert db.execute("SELECT count(*) FROM memory_items").fetchone()[0] == 0
     backup, = tmp_path.glob("*.v0-*.sqlite3")
     with closing(sqlite3.connect(backup)) as db:
@@ -63,7 +63,7 @@ def test_concurrent_initialization(tmp_path):
             return service._connection.execute("PRAGMA user_version").fetchone()[0]
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        assert list(pool.map(start, range(4))) == [1] * 4
+        assert list(pool.map(start, range(4))) == [2] * 4
     assert not list(tmp_path.glob("*.v0-*.sqlite3"))
 
 
@@ -81,7 +81,7 @@ def test_failure_rolls_back_column_and_tables(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("change", [
-    "PRAGMA user_version=2",
+    "PRAGMA user_version=3",
     "DROP TABLE preferences",
     "ALTER TABLE sessions ADD COLUMN extra TEXT",
     "DROP INDEX idx_tools_session_id",
@@ -156,6 +156,7 @@ def test_history_evidence_and_clear(memory):
     version(db, user_id="b")
     with pytest.raises(sqlite3.IntegrityError):
         db.execute(source, ("b", "s", None, NOW))
+    db.commit()
     memory.delete_user_memory("a")
     assert db.execute("SELECT count(*) FROM memory_sources").fetchone()[0] == 0
     assert [row[0] for row in db.execute("SELECT user_id FROM memory_versions")] == ["b"]

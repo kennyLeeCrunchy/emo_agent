@@ -192,7 +192,7 @@ def test_audio_upload_uses_unified_companion_prompt_and_persists_once(tmp_path) 
         security=SecuritySettings(llm_budget_db=str(tmp_path / "quota.sqlite3")),
     )
 
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     response = TestClient(app).post(
         "/api/analyze-audio",
@@ -200,7 +200,7 @@ def test_audio_upload_uses_unified_companion_prompt_and_persists_once(tmp_path) 
         headers={"X-User-Id": "u1", "X-Session-Id": "s1", "X-Request-Id": "audio-1"},
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
     body = response.json()
     assert body["agent_feedback"] == {
         "companion_response": "听起来你今天很累，我们可以先慢一点。",
@@ -212,12 +212,12 @@ def test_audio_upload_uses_unified_companion_prompt_and_persists_once(tmp_path) 
     assert "中文语音情绪分析原型系统" not in json.dumps(calls[0]["payload"], ensure_ascii=False)
     assert "response_format" not in calls[0]["payload"]
     assert "local_fusion_prediction" in calls[0]["payload"]["messages"][-1]["content"]
-    messages = memory.get_messages("u1", "s1", limit=20)
+    messages = memory.get_messages(app.state.access.profile["user_id"], "s1", limit=20)
     assert [(item["role"], item["content"]) for item in messages] == [
         ("user", "今天真的很累。"),
         ("assistant", "听起来你今天很累，我们可以先慢一点。"),
     ]
-    assert memory.summary("u1", "s1")["long_term"]["trend"]["event_count"] == 1
+    assert memory.summary(app.state.access.profile["user_id"], "s1")["long_term"]["trend"]["event_count"] == 1
 
 
 def test_audio_decoder_discovers_imageio_ffmpeg_when_system_path_missing() -> None:
@@ -329,7 +329,7 @@ def test_runtime_pipeline_builds_full_analysis_with_injected_components() -> Non
 
 
 def test_fastapi_app_health_and_upload_use_injected_analyzer(monkeypatch) -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
 
@@ -363,7 +363,7 @@ def test_fastapi_app_health_and_upload_use_injected_analyzer(monkeypatch) -> Non
         "/api/analyze-audio",
         files={"file": ("sample.wav", b"fake wav", "audio/wav")},
     )
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
     body = response.json()
     assert body["ok"] is True
     assert body["analysis"]["fusion_prediction"] == "sad"
@@ -371,7 +371,7 @@ def test_fastapi_app_health_and_upload_use_injected_analyzer(monkeypatch) -> Non
 
 
 def test_fastapi_app_serves_react_dist_index(tmp_path, monkeypatch) -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     frontend_dist = tmp_path / "dist"
@@ -395,7 +395,7 @@ def test_fastapi_app_serves_react_dist_index(tmp_path, monkeypatch) -> None:
 
 
 def test_fastapi_app_keeps_api_json_when_serving_react_dist(tmp_path, monkeypatch) -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     frontend_dist = tmp_path / "dist"
@@ -417,7 +417,7 @@ def test_fastapi_app_keeps_api_json_when_serving_react_dist(tmp_path, monkeypatc
 
 
 def test_fastapi_app_accepts_raw_audio_body(monkeypatch) -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     seen = {}
@@ -463,7 +463,7 @@ def test_fastapi_app_accepts_raw_audio_body(monkeypatch) -> None:
 
 
 def test_fastapi_app_returns_json_for_analyzer_errors(monkeypatch) -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
 
@@ -536,7 +536,7 @@ def test_react_frontend_keeps_recording_and_upload_fallbacks() -> None:
     assert 'aria-label={uiState === "recording" ? "停止录音并分析" : "开始麦克风录音"}' in app_source
     assert "runAnalysis(file, file.name, previewUrl)" in app_source
     assert "runAnalysis(blob, filename, previewUrl)" in app_source
-    assert api_source.count('fetch("/api/analyze-audio"') == 2
+    assert api_source.count('request("/api/analyze-audio"') == 2
     assert "raw_fetch" in api_source
     assert "X-Filename" in api_source
     assert "stage=" in api_source

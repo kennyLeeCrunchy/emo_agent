@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -25,6 +27,12 @@ def main() -> None:
     import uvicorn
 
     args = parse_args()
+    if os.getenv("EMO_AGENT_PUBLIC_MODE","").lower() not in ("true","1","yes","on"):
+        if "EMO_AGENT_LOCAL_TOKEN" not in os.environ:
+            token = secrets.token_urlsafe(32)
+            os.environ["EMO_AGENT_LOCAL_TOKEN"] = token
+            scheme = "https" if args.ssl_certfile else "http"
+            print(f"Private local access: {scheme}://127.0.0.1:{args.port}/#emo-token={token}", flush=True)
     uvicorn.run(
         "backend.fastapi_app:app",
         host=args.host,

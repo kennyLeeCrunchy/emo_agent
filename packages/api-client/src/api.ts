@@ -11,6 +11,31 @@ import type {
   SessionRecord
 } from "./types";
 
+let localToken = "";
+
+function request(path: string, init?: RequestInit) {
+  if (!localToken) return fetch(path, init);
+  if (!path.startsWith("/api/")) throw new Error("无效的本地服务路径");
+  const headers = new Headers(init?.headers);
+  headers.set("Authorization", "Bearer " + localToken);
+  return fetch(path, { ...init, headers, redirect: "error", mode: "same-origin" });
+}
+
+export async function connectLocal(token: string): Promise<string> {
+  localToken = token;
+  const response = await request("/api/me");
+  if (!response.ok) throw new Error("本机访问凭证已失效，请重新打开后端启动时提供的本机链接。");
+  return (await response.json()).user_id;
+}
+
+export async function playbackUrl(path: string, signal: AbortSignal) {
+  if (!localToken || path.startsWith("blob:")) return path;
+  if (!path.startsWith("/api/audio/")) throw new Error("录音路径无效");
+  const response = await request(path, { signal });
+  if (!response.ok) throw new Error("录音暂时无法播放");
+  return URL.createObjectURL(await response.blob());
+}
+
 function analysisErrorMessage(error: unknown, stage: string, responseStatus: number) {
   const message = String((error as Error)?.message || error || "");
   if (message.includes("记忆整理服务暂时不可用")) return message;
@@ -24,13 +49,13 @@ function analysisErrorMessage(error: unknown, stage: string, responseStatus: num
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
-  const response = await fetch("/api/health");
+  const response = await request("/api/health");
   if (!response.ok) throw new Error("健康检查失败");
   return response.json() as Promise<HealthResponse>;
 }
 
 export async function synthesizeSpeech(text: string, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch("/api/tts", {
+  const response = await request("/api/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
@@ -67,12 +92,12 @@ export async function analyzeAudioBlob(
       if (memoryContext?.userId) headers["X-User-Id"] = memoryContext.userId;
       if (memoryContext?.sessionId) headers["X-Session-Id"] = memoryContext.sessionId;
       if (memoryContext?.requestId) headers["X-Request-Id"] = memoryContext.requestId;
-      response = await fetch("/api/analyze-audio", { method: "POST", headers, body: form, signal: stream?.signal });
+      response = await request("/api/analyze-audio", { method: "POST", headers, body: form, signal: stream?.signal });
     } catch (formError) {
       if (stream?.signal?.aborted) throw formError;
       console.warn("multipart 上传失败，切换 raw body", formError);
       stage = "raw_fetch";
-      response = await fetch("/api/analyze-audio", {
+      response = await request("/api/analyze-audio", {
         method: "POST",
         headers: {
           "Content-Type": blob.type || "application/octet-stream",
@@ -117,21 +142,21 @@ export async function analyzeAudioBlob(
 }
 
 export async function listSessions(userId: string): Promise<SessionRecord[]> {
-  const response = await fetch(`/api/sessions?user_id=${encodeURIComponent(userId)}`);
+  const response = await request(`/api/sessions?user_id=${encodeURIComponent(userId)}`);
   const data = await response.json() as { ok: boolean; sessions?: SessionRecord[] };
   if (!response.ok || !data.ok) throw new Error("会话历史暂时不可用");
   return data.sessions || [];
 }
 
 export async function fetchSession(userId: string, sessionId: string): Promise<SessionDetailResponse> {
-  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`);
+  const response = await request(`/api/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`);
   const data = await response.json() as SessionDetailResponse;
   if (!response.ok || !data.ok) throw new Error("无法读取这段会话");
   return data;
 }
 
 export async function deleteSession(userId: string, sessionId: string): Promise<void> {
-  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`, {
+  const response = await request(`/api/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`, {
     method: "DELETE"
   });
   const data = await response.json() as { ok?: boolean };
@@ -141,7 +166,7 @@ export async function deleteSession(userId: string, sessionId: string): Promise<
 export async function fetchMemorySummary(userId: string, sessionId?: string): Promise<MemorySummaryResponse> {
   const query = new URLSearchParams({ user_id: userId });
   if (sessionId) query.set("session_id", sessionId);
-  const response = await fetch(`/api/memory/summary?${query.toString()}`);
+  const response = await request(`/api/memory/summary?${query.toString()}`);
   const data = await response.json() as MemorySummaryResponse;
   if (!response.ok || !data.ok) throw new Error("记忆摘要暂时不可用");
   return data;
@@ -165,7 +190,7 @@ const memoryWriteErrorCopy: Record<string, string> = {
 };
 
 export async function writeMemoryEvent(userId: string, payload: MemoryWritePayload): Promise<void> {
-  const response = await fetch("/api/memory/events", {
+  const response = await request("/api/memory/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: userId, ...payload })
@@ -188,7 +213,7 @@ export interface DeletedMemoryCounts {
 }
 
 export async function deleteUserMemory(userId: string): Promise<DeletedMemoryCounts> {
-  const response = await fetch(`/api/memory?user_id=${encodeURIComponent(userId)}`, { method: "DELETE" });
+  const response = await request(`/api/memory?user_id=${encodeURIComponent(userId)}`, { method: "DELETE" });
   let data: { ok?: boolean; deleted?: DeletedMemoryCounts };
   try {
     data = await response.json() as typeof data;
@@ -201,7 +226,7 @@ export async function deleteUserMemory(userId: string): Promise<DeletedMemoryCou
 
 export async function fetchEmotionTrend(userId: string, range: "week" | "month"): Promise<MemoryTrend> {
   const query = new URLSearchParams({ user_id: userId, scope: "memory", range });
-  const response = await fetch(`/api/emotion/curve?${query.toString()}`);
+  const response = await request(`/api/emotion/curve?${query.toString()}`);
   let data: { ok?: boolean } & Partial<MemoryTrend> & { error?: string };
   try {
     data = await response.json() as typeof data;
@@ -213,7 +238,7 @@ export async function fetchEmotionTrend(userId: string, range: "week" | "month")
 }
 
 export async function chatWithAgent(payload: AgentChatRequest, signal?: AbortSignal): Promise<AgentChatResponse> {
-  const response = await fetch("/api/agent/chat", {
+  const response = await request("/api/agent/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -248,7 +273,7 @@ export async function streamAgentChat(
 ): Promise<AgentChatResponse> {
   let response: Response;
   try {
-    response = await fetch("/api/agent/chat/stream", {
+    response = await request("/api/agent/chat/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
       body: JSON.stringify(payload),
@@ -326,4 +351,16 @@ async function readAgentStream(
     await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
+}
+
+export async function memoryRequest<T>(path: string, method = "GET", payload?: object): Promise<T> {
+  const response = await request("/api/memory" + path, {
+    method,
+    headers: payload ? { "Content-Type": "application/json" } : {},
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  if (response.status === 409) throw new Error("名称已存在或版本发生变化，请重新查看后编辑最新版本。");
+  if (response.status === 422) throw new Error("请检查项目 ID、名称和内容。");
+  if (!response.ok) throw new Error("记忆服务不可用，请重新连接。");
+  return response.json();
 }

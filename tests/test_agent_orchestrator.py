@@ -159,7 +159,7 @@ def test_deepseek_native_search_failure_is_observable() -> None:
 
 
 def test_fastapi_agent_chat_and_stream_have_local_fallback() -> None:
-    from fastapi.testclient import TestClient
+    from conftest import owner_client as TestClient
 
     orchestrator = AgentOrchestrator(agent=EmotionCompanionAgent(config=DeepSeekConfig(api_key=None)))
     client = TestClient(
@@ -199,6 +199,7 @@ def test_long_chat_is_compacted_and_summary_is_injected() -> None:
 
     memory = MemoryService()
     memory.ensure_session("u1", "s1")
+    memory.allow_cloud_preferences = True
     for index in range(22):
         memory.append_message("u1", "s1", "user" if index % 2 == 0 else "assistant", f"历史消息{index}")
     memory.write_memory("u1", "s1", {
@@ -376,11 +377,12 @@ def test_incomplete_native_search_response_is_regenerated_once() -> None:
     assert "更精简" in calls[1]["instructions"]
 
 
-def test_stream_endpoint_returns_503_when_compaction_is_unavailable() -> None:
-    from fastapi.testclient import TestClient
+def test_stream_endpoint_returns_503_when_compaction_is_unavailable(monkeypatch) -> None:
+    from conftest import owner_client as TestClient
     from backend.memory_service import MemoryService
 
     memory = MemoryService()
+    monkeypatch.setenv("EMO_AGENT_BIND_LEGACY_USER","local-user")
     memory.ensure_session("local-user", "s1")
     for index in range(21):
         memory.append_message("local-user", "s1", "user" if index % 2 == 0 else "assistant", str(index))
