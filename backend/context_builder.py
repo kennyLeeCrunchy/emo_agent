@@ -51,13 +51,13 @@ class ContextBuilder:
         if target not in ("local", "cloud"):
             raise ValueError("Unknown context destination")
         cloud = target == "cloud"
-        if cloud and (scope != "global" or not self.memory.allow_cloud_preferences):
+        if cloud and scope != "global":
             return []
 
         terms = _terms(question[:500])
         ranked = []
         priority = {"preference": 3, "decision": 2, "fact": 1, "episode": 0}
-        for row in self.memory.personal.context_candidates(user, scope, cloud=cloud):
+        for row in self.memory.context_candidates(user, scope, cloud=cloud):
             tentative = row["assertion_type"] == "tentative"
             overlap = terms & _terms(row["slot_key"] + " " + row["content"])
             if not overlap and (tentative or row["kind"] == "episode"):
@@ -128,8 +128,9 @@ class ContextBuilder:
                 group = "confirmed_long_term_preferences"
             else:
                 group = "memories"
-                record.update(kind=row["kind"], assertion=row["assertion_type"])
-                if row["occurred_at"]:
+                if target == "local":
+                    record.update(kind=row["kind"], assertion=row["assertion_type"])
+                if target == "local" and row["occurred_at"]:
                     record["occurred_at"] = row["occurred_at"]
             payload.setdefault(group, []).append(record)
             if cost() > budget.tokens:

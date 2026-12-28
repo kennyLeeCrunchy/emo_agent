@@ -65,6 +65,7 @@ def migrate(legacy: Path, destination: Path, owner: str):
                 raise ValueError("Identity mismatch")
             with db:
                 db.execute("DELETE FROM memory_grants")
+                db.execute("DELETE FROM memory_settings")
             if (
                 db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
                 or db.execute("PRAGMA foreign_key_check").fetchone()

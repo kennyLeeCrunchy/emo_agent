@@ -5,7 +5,14 @@ type Item = {
   item_id: string; slot_key: string; kind: string; status: string;
   revision: number; content: string | null; lifetime: string;
   valid_from?: string; valid_until?: string; end_condition?: string;
+  decision_by: "rule" | "user" | "pending";
 };
+type Settings = { auto_save: boolean; cloud_reply: boolean; cloud_development: boolean; revision: number };
+const options = [
+  ["auto_save", "从新对话中自动积累记忆"],
+  ["cloud_reply", "允许向云端发送回答风格与语言偏好"],
+  ["cloud_development", "允许向云端发送开发语言与编辑器偏好"],
+] as const;
 type Source = { revision: number; source_kind: string; source_ref: string };
 const kinds: Record<string, string> = { fact: "事实", preference: "偏好", decision: "决策", episode: "经历" };
 const states: Record<string, string> = { active: "有效", candidate: "待确认", superseded: "历史", rejected: "已拒绝", revoked: "已撤销", expired: "已过期" };
@@ -25,6 +32,25 @@ export function PersonalMemory({ refresh }: { refresh: () => void }) {
   const [removeOriginals, setRemoveOriginals] = useState(false);
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState("");
+  const [settings, setSettings] = useState<Settings>();
+  useEffect(() => {
+    let live = true;
+    memoryRequest<Settings>("/settings").then(value => {
+      if (live) setSettings(value);
+    }).catch(e => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, []);
+
+  async function toggle(key: keyof Omit<Settings, "revision">) {
+    if (!settings || busy) return;
+    setBusy(true); setError("");
+    try {
+      setSettings(await memoryRequest<Settings>("/settings", "PUT", { ...settings, [key]: !settings[key] }));
+    } catch (e) {
+      setError((e as Error).message);
+      setSettings(await memoryRequest<Settings>("/settings").catch(() => undefined));
+    } finally { setBusy(false); }
+  }
   useEffect(() => {
     let live = true;
     setItems([]); setSource(""); setError("");
@@ -47,6 +73,13 @@ export function PersonalMemory({ refresh }: { refresh: () => void }) {
   }
   return <section className="mood-card personal-memory">
     <div className="panel-heading">个人记忆</div>
+    {settings && <details className="memory-policy">
+      <summary>自动积累{settings.auto_save ? "已开启" : "已关闭"} · 分类共享{settings.cloud_reply || settings.cloud_development ? "已开启" : "已关闭"}</summary>
+      {options.map(([key, label]) => <label key={key}>
+        <input type="checkbox" checked={settings[key]} disabled={busy} onChange={() => void toggle(key)} />{label}
+      </label>)}
+      <small>自动积累只处理开启后的新消息。云端授权适用于已存和新增的对应偏好，不影响当前对话与会话摘要。</small>
+    </details>}
     <form onSubmit={e => {
       e.preventDefault();
       const value = String(new FormData(e.currentTarget).get("project") || "").trim();
@@ -83,7 +116,7 @@ export function PersonalMemory({ refresh }: { refresh: () => void }) {
       const candidate = item.status === "candidate";
       const expected = {expected_revision: item.revision};
       return <article key={item.item_id + ":" + item.revision}>
-        <small>{kinds[item.kind]} · {item.slot_key} · v{item.revision} · {states[item.status]}</small>
+        <small>{kinds[item.kind]} · {item.slot_key} · v{item.revision} · {states[item.status]}{item.decision_by === "rule" && " · 自动保存"}</small>
         <p>{item.content}</p>
         <button disabled={busy} onClick={async () => {
           try {

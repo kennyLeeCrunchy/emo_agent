@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -14,6 +15,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from backend.memory_schema import initialize_memory
+from backend.memory_extraction import Extraction
+from backend.memory_policy import cloud_allowed, settings
 from backend.personal_memory import PersonalMemory, Create, Evidence, Problem, Search
 
 
@@ -21,6 +24,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MEMORY_DB = PROJECT_ROOT / "backend" / "data" / "emo_agent_memory.sqlite3"
 ALLOWED_ROLES = {"user", "assistant"}
 ALLOWED_MEMORY_KINDS = {"emotion_event", "trigger", "preference", "summary"}
+EMOTION_ALIASES = {
+    "愤怒": "angry", "害怕": "fearful", "开心": "happy", "平静": "neutral",
+    "轻松": "playfulness", "悲伤": "sad", "难过": "sad", "惊讶": "surprise",
+}
 
 
 def _now() -> str:
@@ -68,6 +75,7 @@ class MemoryService:
         try:
             initialize_memory(self._connection)
             self.personal = PersonalMemory(self._connection, self._lock)
+            self.extraction = Extraction(self.personal)
         except Exception:
             self._connection.close()
             raise
@@ -181,6 +189,7 @@ class MemoryService:
                 "SELECT count(*) FROM memory_items WHERE user_id=? AND kind='preference'", (user_id,)
             ).fetchone()[0]
             self._connection.execute("DELETE FROM memory_grants WHERE user_id=?", (user_id,))
+            self._connection.execute("DELETE FROM memory_settings WHERE user_id=?", (user_id,))
             self._connection.execute("DELETE FROM memory_items WHERE user_id = ?", (user_id,))
             event_count = self._connection.execute(
                 "DELETE FROM emotion_events WHERE user_id = ?", (user_id,)
@@ -512,9 +521,10 @@ class MemoryService:
     ) -> None:
         self.ensure_session(user_id, session_id)
         now = _now()
+        reports = []
         with self._lock:
             for call in calls:
-                self._connection.execute(
+                cursor = self._connection.execute(
                     """INSERT INTO tool_calls
                        (session_id, request_id, name, arguments_json, result_json, created_at)
                        VALUES (?, ?, ?, ?, ?, ?)""",
@@ -527,7 +537,14 @@ class MemoryService:
                         now,
                     ),
                 )
+                if call.get("name") == "report_generation" and (call.get("result") or {}).get("title"):
+                    reports.append(cursor.lastrowid)
             self._connection.commit()
+        for call_id in reports:
+            try:
+                self.extraction.on_report(user_id, session_id, call_id)
+            except (Problem, sqlite3.Error):
+                logging.getLogger(__name__).warning("Report receipt not added to memory")
 
     def write_memory(
         self,
@@ -568,7 +585,22 @@ class MemoryService:
         confidence = payload.get("confidence")
         confidence = float(confidence) if isinstance(confidence, (int, float)) else None
         now = _now()
-        with self._lock:
+        with self.personal.transaction():
+            original = None
+            if "corrects_request_id" in payload:
+                ref = payload["corrects_request_id"]
+                if (proposal or kind != "emotion_event" or not session_id or not isinstance(ref, str)
+                        or not ref or len(f"audio:{session_id}:{ref}") > 180
+                        or payload.get("source") not in ("quick_mark", "emotion_diary")
+                        or not payload.get("emotion")):
+                    return {"ok": False, "error": "invalid_correction"}
+                original = self._connection.execute(
+                    """SELECT id FROM emotion_events WHERE user_id=? AND session_id=? AND source='audio_analysis'
+                       AND dedupe_key=? AND id NOT IN (SELECT event_id FROM excluded_events)""",
+                    (user_id, session_id, f"audio:{session_id}:{ref}"),
+                ).fetchone()
+                if not original:
+                    return {"ok": False, "error": "invalid_correction"}
             cursor = self._connection.execute(
                 """INSERT INTO emotion_events
                    (user_id, session_id, source, emotion, confidence, summary, triggers_json, created_at)
@@ -584,8 +616,18 @@ class MemoryService:
                     now,
                 ),
             )
-            self._connection.commit()
+            if original:
+                self._connection.execute("INSERT INTO emotion_corrections VALUES (?,?)",
+                                         (cursor.lastrowid, original[0]))
         return {"ok": True, "available": True, "kind": kind, "event_id": cursor.lastrowid}
+
+    def context_candidates(self, user, scope, *, cloud):
+        with self._lock:
+            rows = self.personal.context_candidates(user, scope, cloud=cloud)
+            if not cloud:
+                return rows
+            policy, _ = settings(self._connection, user)
+            return [r for r in rows if cloud_allowed(r, policy, self.allow_cloud_preferences)]
 
     def search(self, user_id: str, query: str, limit: int = 8, *, outbound: bool = False) -> dict[str, Any]:
         user_id = self._identity(user_id, "local-user")
@@ -593,23 +635,29 @@ class MemoryService:
         limit = max(1, min(int(limit), 20))
         pattern = f"%{query}%"
         with self._lock:
-            if query:
+            if outbound:
+                event_rows = []
+            elif query:
                 event_rows = self._connection.execute(
-                    """SELECT * FROM emotion_events
-                       WHERE user_id = ? AND id NOT IN (SELECT event_id FROM excluded_events) AND (summary LIKE ? OR triggers_json LIKE ? OR emotion LIKE ?)
+                    """SELECT * FROM current_emotion_events
+                       WHERE user_id = ? AND (summary LIKE ? OR triggers_json LIKE ? OR emotion LIKE ?)
                        ORDER BY created_at DESC LIMIT ?""",
                     (user_id, pattern, pattern, pattern, limit),
                 ).fetchall()
             else:
                 event_rows = self._connection.execute(
-                    "SELECT * FROM emotion_events WHERE user_id = ? AND id NOT IN (SELECT event_id FROM excluded_events) ORDER BY created_at DESC LIMIT ?",
+                    "SELECT * FROM current_emotion_events WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
                     (user_id, limit),
                 ).fetchall()
-            preference_rows = [] if outbound and not self.allow_cloud_preferences else self.personal.list(user_id, Search(kind="preference",query=query,limit=limit))
-        events = [self._event_dict(row) for row in event_rows]
+            if outbound:
+                preference_rows = [row for row in self.context_candidates(user_id, "global", cloud=True)
+                                   if query.casefold() in (row["slot_key"] + row["content"]).casefold()][:limit]
+            else:
+                preference_rows = self.personal.list(user_id, Search(kind="preference",query=query,limit=limit))
+        events = [] if outbound else [self._event_dict(row) for row in event_rows]
         preferences = [
-            self._preference_dict(row) for row in preference_rows
-            if row["decision_by"] == "user" and row["assertion_type"] != "tentative"
+            ({"key": row["slot_key"], "value": row["content"]} if outbound else self._preference_dict(row))
+            for row in preference_rows if row["assertion_type"] != "tentative"
         ]
         return {
             "available": True,
@@ -625,12 +673,14 @@ class MemoryService:
         threshold = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
         with self._lock:
             rows = self._connection.execute(
-                """SELECT * FROM emotion_events
-                   WHERE user_id = ? AND id NOT IN (SELECT event_id FROM excluded_events) AND created_at >= ? AND emotion IS NOT NULL
+                """SELECT * FROM current_emotion_events
+                   WHERE user_id = ? AND created_at >= ? AND emotion IS NOT NULL
                    ORDER BY created_at""",
                 (user_id, threshold),
             ).fetchall()
         events = [self._event_dict(row) for row in rows]
+        for event in events:
+            event["emotion"] = EMOTION_ALIASES.get(event["emotion"], event["emotion"])
         emotion_counts = Counter(item["emotion"] for item in events if item.get("emotion"))
         trigger_counts = Counter(
             trigger for item in events for trigger in item.get("triggers", []) if trigger

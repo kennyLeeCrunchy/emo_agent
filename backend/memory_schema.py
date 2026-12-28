@@ -10,6 +10,7 @@ from pathlib import Path
 BASE = Path(__file__).with_name("memory_v0.sql").read_text(encoding="utf-8")
 EXTENSION = Path(__file__).with_name("memory_v1.sql").read_text(encoding="utf-8")
 IDENTITY = Path(__file__).with_name("memory_v2.sql").read_text(encoding="utf-8")
+EXTRACTION = Path(__file__).with_name("memory_v3.sql").read_text(encoding="utf-8")
 LEGACY = ("sessions", "messages", "tool_calls", "emotion_events", "preferences", "session_summaries")
 
 
@@ -31,10 +32,12 @@ def _expected():
         current = _schema(db)
         db.executescript(IDENTITY)
         identity = _schema(db)
-    return legacy, current, identity
+        db.executescript(EXTRACTION)
+        extraction = _schema(db)
+    return legacy, current, identity, extraction
 
 
-V0, V1, V2 = _expected()
+V0, V1, V2, V3 = _expected()
 OLD_MESSAGES = V0["messages"].replace("audio_url TEXT, ", "")
 APPENDED_AUDIO = OLD_MESSAGES.removesuffix(" )") + ", audio_url TEXT)"
 
@@ -45,7 +48,7 @@ def _check_schema(actual, version):
     missing_audio = version == 0 and actual.get("messages") == OLD_MESSAGES
     if missing_audio:
         actual["messages"] = V0["messages"]
-    if actual != (V0, V1, V2)[version]:
+    if actual != (V0, V1, V2, V3)[version]:
         raise ValueError(f"Unrecognized memory database schema v{version}")
     return missing_audio
 
@@ -100,10 +103,10 @@ def initialize_memory(db: sqlite3.Connection) -> None:
     with db:
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2):
+        if version not in (0, 1, 2, 3):
             raise ValueError(f"Unsupported memory schema version {version}")
         actual = _schema(db)
-        if version == 2:
+        if version == 3:
             _check_schema(actual, version)
         else:
             if not actual and version == 0:
@@ -112,18 +115,20 @@ def initialize_memory(db: sqlite3.Connection) -> None:
             missing_audio = _check_schema(actual, version)
             _check_data(db)
             before = _counts(db)
-            if filename and (any(before) or (version and db.execute("SELECT 1 FROM memory_items LIMIT 1").fetchone())):
+            if filename and (version == 2 or any(before) or (version and db.execute("SELECT 1 FROM memory_items LIMIT 1").fetchone())):
                 _snapshot(Path(filename), version)
             if missing_audio:
                 db.execute("ALTER TABLE messages ADD COLUMN audio_url TEXT")
             if version == 0:
                 _apply(db, EXTENSION)
-            _apply(db, IDENTITY)
-            _check_schema(_schema(db), 2)
+            if version < 2:
+                _apply(db, IDENTITY)
+            _apply(db, EXTRACTION)
+            _check_schema(_schema(db), 3)
             _check_data(db)
             if before != _counts(db):
                 raise ValueError("Memory migration changed legacy row counts")
-            db.execute("PRAGMA user_version = 2")
+            db.execute("PRAGMA user_version = 3")
     if filename:
         # A concurrent first launch can hold a shared lock while another connection
         # upgrades to WAL. SQLite may reject that upgrade without its busy timeout.

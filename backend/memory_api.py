@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import Field
 
 from backend.context_builder import ContextBudget, ContextBuilder
+from backend.memory_policy import Settings, settings, update_settings
 from backend.personal_memory import Create, Decision, Input, Problem, Search, Update, now
 
 
@@ -163,6 +164,15 @@ def register(app, memory, access, audio_root):
 
     if access.public:
         return
+
+    @app.get("/api/memory/settings")
+    def read_settings(request: Request):
+        with memory._lock:
+            return settings(db, request.state.user)[0]
+
+    @app.put("/api/memory/settings")
+    def save_settings(request: Request, payload: Settings):
+        return update_settings(store, request.state.user, payload)
 
     @app.post("/api/memory/grants")
     def grant(payload: Grant):

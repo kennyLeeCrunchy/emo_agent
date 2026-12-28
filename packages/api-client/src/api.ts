@@ -173,6 +173,7 @@ export async function fetchMemorySummary(userId: string, sessionId?: string): Pr
 }
 
 export interface MemoryWritePayload {
+  corrects_request_id?: string;
   kind: "emotion_event" | "trigger" | "preference" | "summary";
   content: string;
   emotion?: string;

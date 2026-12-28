@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from backend.memory_service import MemoryService
+from backend.memory_policy import settings
 
 
 @dataclass
@@ -17,6 +18,8 @@ class ToolContext:
     latest_analysis: dict[str, Any] = field(default_factory=dict)
     memory_context: str = ""
     message_id: int | None = None
+    memory_action: str | None = None
+    outbound: bool = False
 
 
 class EmotionToolService:
@@ -191,6 +194,8 @@ class EmotionToolService:
         }
 
     def _memory_emotion_trend(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        if context.outbound:
+            return {"available": False, "error": "private_trend"}
         return self.memory.emotion_trend(context.user_id, arguments.get("range") or "month")
 
     def _memory_search(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
@@ -198,10 +203,17 @@ class EmotionToolService:
             context.user_id,
             str(arguments.get("query") or arguments.get("text") or ""),
             arguments.get("limit") or 8,
-            outbound=True,
+            outbound=context.outbound,
         )
 
     def _memory_write(self, arguments: dict[str, Any], context: ToolContext) -> dict[str, Any]:
+        if context.memory_action:
+            return {"ok": context.memory_action == "saved", "status": context.memory_action}
+        # With extraction enabled, an unrecognized utterance must not fall through
+        # to the legacy free-text proposal path, even if a model requested it.
+        with self.memory._lock:
+            if settings(self.memory._connection, context.user_id)[0].auto_save:
+                return {"ok": False, "available": True, "error": "use_personal_memory_panel"}
         kind = str(arguments.get("kind") or "")
         if kind == "preference" and any(term in context.current_message for term in (
             "别记住", "不要记住", "不要记", "不用记", "忘掉", "假如", "假设", "密码", "密钥", "验证码"

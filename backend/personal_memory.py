@@ -74,6 +74,10 @@ class Update(Write):
     correction: bool = False
 
 
+class ObservedEvent(Create):
+    assertion_type: Literal["observed"] = "observed"
+
+
 class Decision(Input):
     expected_revision: int = Field(ge=1)
 
@@ -117,9 +121,21 @@ class PersonalMemory:
 
     @contextmanager
     def transaction(self):
-        with self.lock, self.db:
-            self.db.execute("BEGIN IMMEDIATE")
-            yield
+        with self.lock:
+            if not self.db.in_transaction:
+                with self.db:
+                    self.db.execute("BEGIN IMMEDIATE")
+                    yield
+                return
+            # An extraction batch owns the outer commit, including its progress.
+            self.db.execute("SAVEPOINT memory_change")
+            try:
+                yield
+            except BaseException:
+                self.db.execute("ROLLBACK TO memory_change")
+                raise
+            finally:
+                self.db.execute("RELEASE memory_change")
 
     def list(self, user, search: Search, status="active"):
         sql = SELECT + " AND i.scope=?"
@@ -143,7 +159,7 @@ class PersonalMemory:
         # One SQLite snapshot, even if another connection updates a slot mid-read.
         sql = SELECT + " AND i.scope=?" + LIVE
         if cloud:
-            sql += " AND i.kind='preference' AND v.decision_by='user' AND v.assertion_type<>'tentative'"
+            sql += " AND i.kind='preference' AND v.assertion_type<>'tentative'"
         with self.lock:
             return [
                 dict(row)
@@ -315,7 +331,7 @@ class PersonalMemory:
                     (user_id,item_id,revision,status,content,based_on_revision,sensitivity,
                      assertion_type,lifetime,end_condition,decision_by,policy_version,created_at,
                      decided_at,valid_from,valid_until,time_precision)
-                    VALUES (?,?,?,?,?,?,'normal',?,?,?,?, 'p3.2',?,?,?,?,'unknown')""",
+                    VALUES (?,?,?,?,?,?,'normal',?,?,?,?,?,?,?,?,?,'unknown')""",
                     (
                         user,
                         item,
@@ -326,7 +342,8 @@ class PersonalMemory:
                         data.assertion_type,
                         data.lifetime,
                         data.end_condition,
-                        "pending" if data.candidate else "user",
+                        "pending" if data.candidate else ("rule" if producer == "rule" else "user"),
+                        "p3.4" if producer == "rule" else "p3.2",
                         stamp,
                         None if data.candidate else stamp,
                         data.valid_from.isoformat() if data.valid_from else None,
@@ -400,6 +417,15 @@ class PersonalMemory:
                 )
             if not sid:
                 continue
+            if s["source_kind"] in ("message", "tool") and self.db.execute(
+                "SELECT 1 FROM sessions WHERE session_id=? AND user_id=?", (sid, user)
+            ).fetchone():
+                self.db.execute(
+                    """INSERT OR IGNORE INTO memory_extraction_blocks
+                       SELECT user_id,?,?,?,scope,'invalidated',? FROM memory_items
+                       WHERE user_id=? AND item_id=?""",
+                    (sid, s["source_kind"], s["source_ref"], now(), user, item),
+                )
             if s["source_kind"] == "message":
                 msg = self.db.execute(
                     "SELECT request_id FROM messages WHERE id=? AND session_id=?", (s["source_ref"], sid)

@@ -452,6 +452,7 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
   const [diaryEmotion, setDiaryEmotion] = useState<string | null>(null);
   const [isSavingDiary, setIsSavingDiary] = useState(false);
   const [diaryError, setDiaryError] = useState("");
+  const [diaryCorrectsAudio, setDiaryCorrectsAudio] = useState(false);
   const [pendingClearMemory, setPendingClearMemory] = useState(false);
   const [isClearingMemory, setIsClearingMemory] = useState(false);
   const [clearMemoryError, setClearMemoryError] = useState("");
@@ -461,6 +462,7 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
   // A selected quick label intentionally takes precedence over the latest
   // automatic prediction until the user clicks the same label again.
   const [manualEmotion, setManualEmotion] = useState<string | null>(null);
+  const [audioEvidence, setAudioEvidence] = useState<{session: string; request: string}>();
   const [messages, setMessages] = useState<ChatMessage[]>([greetingMessage]);
 
   const analysis = result?.analysis || {};
@@ -586,6 +588,7 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
       content: `我标记此刻的情绪为「${next}」`,
       emotion: next,
       source: "quick_mark",
+      corrects_request_id: sessionId && audioEvidence?.session === sessionId ? audioEvidence.request : undefined,
       session_id: sessionId || undefined
     })
       .then(() => refreshMemory())
@@ -639,6 +642,7 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
   }
 
   function openDiary() {
+    setDiaryCorrectsAudio(false);
     setDiaryText("");
     setDiaryEmotion(currentEmotion);
     setDiaryError("");
@@ -656,6 +660,8 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
         content,
         emotion: diaryEmotion || currentEmotion,
         source: "emotion_diary",
+        corrects_request_id: diaryCorrectsAudio && audioEvidence?.session === sessionId
+          ? audioEvidence.request : undefined,
         session_id: sessionId || undefined
       });
       setDiaryOpen(false);
@@ -715,6 +721,8 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
       const detail = await fetchSession(userId, nextSessionId);
       stopSpeech();
       setSessionId(nextSessionId);
+      setAudioEvidence(undefined);
+      setManualEmotion(null);
       setMessages(detail.messages.length ? detail.messages.map(storedMessageToChat) : [greetingMessage]);
       const latestAnalysis = detail.session.latest_analysis || {};
       setResult(Object.keys(latestAnalysis).length ? { ok: true, session_id: nextSessionId, analysis: latestAnalysis } : null);
@@ -728,6 +736,8 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
   }
 
   function startNewSession() {
+    setAudioEvidence(undefined);
+    setManualEmotion(null);
     viewVersionRef.current += 1;
     stopSpeech();
     setSpeechError("");
@@ -773,6 +783,9 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
 
   async function runAnalysis(blob: Blob, filename: string, previewUrl: string) {
     stopReply();
+    const requestId = newRequestId();
+    setAudioEvidence(undefined);
+    setManualEmotion(null);
     const audioMessageId = Date.now();
     const assistantId = audioMessageId + 1;
     const viewVersion = viewVersionRef.current;
@@ -798,6 +811,7 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
       if (viewVersionRef.current !== viewVersion) return;
       activeSessionRef.current = activeSessionId;
       setSessionId(activeSessionId);
+      if (data.analysis?.fusion_prediction) setAudioEvidence({session: activeSessionId, request: requestId});
       setResult(data);
       setUiState("ready");
       const emotion = emotionInfo(data.analysis?.fusion_prediction).label;
@@ -809,7 +823,7 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
       const data = await analyzeAudioBlob(blob, filename, {
         userId,
         sessionId: sessionId || undefined,
-        requestId: newRequestId()
+        requestId
       }, {
         signal: controller.signal,
         onAnalysis: applyAnalysis,
@@ -1393,6 +1407,10 @@ export default function App({ desktop, userId = "proxy" }: { desktop?: DesktopSe
                 >{label}</button>
               ))}
             </div>
+            {audioEvidence?.session === sessionId && <label>
+              <input type="checkbox" checked={diaryCorrectsAudio} disabled={isSavingDiary}
+                onChange={e => setDiaryCorrectsAudio(e.target.checked)} /> 用这篇日记修正本次语音情绪，趋势中只计一次
+            </label>}
             {diaryError && <p className="dialog-error" role="alert">{diaryError}</p>}
             <div className="dialog-actions">
               <button className="dialog-cancel" onClick={() => setDiaryOpen(false)} disabled={isSavingDiary}>取消</button>

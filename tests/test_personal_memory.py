@@ -171,7 +171,7 @@ def test_v1_upgrade_and_verified_legacy_import(tmp_path, monkeypatch):
     monkeypatch.setenv("EMO_AGENT_BIND_LEGACY_USER", "old")
     with closing(MemoryService(path)) as m:
         c = owner_client(create_app(memory=m))
-        assert m._connection.execute("pragma user_version").fetchone()[0] == 2
+        assert m._connection.execute("pragma user_version").fetchone()[0] == 3
         assert len(list(tmp_path.glob("*.v1-*.sqlite3"))) == 1
         assert not m.search("old", "")["preferences"]
         base = "/api/memory/legacy-preferences"

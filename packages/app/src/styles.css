@@ -221,6 +221,10 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 
 .personal-memory { overflow-wrap: anywhere; }
+.memory-policy { margin: 10px 0; font-size: 14px; line-height: 1.6; }
+.memory-policy summary { cursor: pointer; }
+.memory-policy label { display: block; margin: 7px 0; }
+.memory-policy input[type="checkbox"] { accent-color: #ba99ff; margin-right: 8px; vertical-align: middle; }
 .personal-memory form { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
 .personal-memory input, .personal-memory select, .personal-memory button {
   color: inherit; border:1px solid #ad9cde45; border-radius:8px; padding:6px 10px;
