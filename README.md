@@ -83,4 +83,8 @@ npm run build:packages
 
 契约模型位于 `backend/contracts.py`；修改后运行 `python tools/export-contracts.py`，将生成的 Schema 与 TS 类型一起纳入审查。音频分析内部字段与记忆领域类型仍由共享包集中维护，逐步补充完整 Pydantic 模型。
 
-第三方数据集和模型的来源与权利说明见 [`DATASET_NOTICE.md`](DATASET_NOTICE.md)。
+## 许可与素材声明
+
+- 原创源代码按 [`LICENSE`](LICENSE) 中的 MIT 协议开源。
+- 项目中涉及的所有非原创美术形象、角色设计、图标及桌宠视觉素材均非作者原创，版权归原作者及相关权利人所有，**仅供个人学习与非商业用途，禁止商用**，不包含在代码开源许可范围内。
+- 第三方数据集和模型的来源与权利说明见 [`DATASET_NOTICE.md`](DATASET_NOTICE.md)。
