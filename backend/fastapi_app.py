@@ -158,6 +158,13 @@ def create_app(
             cost=cost or security.llm_max_tool_rounds,
         )
 
+    def reserve_chat_budget(user_id: str, message: str) -> bool:
+        route = orchestrator.text_route(message)
+        if route == "clarify":
+            return True
+        cost = security.llm_web_search_cost if route in ("required", "auto") else security.llm_max_tool_rounds
+        return reserve_llm_budget(user_id, cost=cost)
+
     def event_response(request: Request, events: Any, cancelled: Event, first_event: str, analysis: dict | None = None):
         async def stream_events():
             try:
@@ -344,15 +351,7 @@ def create_app(
             if len(message.strip()) > agent.config.max_input_chars:
                 return JSONResponse(status_code=422, content={"ok": False, "error": "message_too_long"})
             user_id = request.state.user
-            quota_cost = (
-                security.llm_web_search_cost
-                if (
-                    orchestrator._requires_web_search(message)
-                    or orchestrator._is_information_request(message)
-                )
-                else security.llm_max_tool_rounds
-            )
-            if not reserve_llm_budget(user_id, cost=quota_cost):
+            if not reserve_chat_budget(user_id, message):
                 return JSONResponse(
                     status_code=429,
                     content={"ok": False, "error": "llm_daily_quota_exceeded", "message": "Daily trial quota reached"},
@@ -391,15 +390,7 @@ def create_app(
         if len(message) > agent.config.max_input_chars:
             return JSONResponse(status_code=422, content={"ok": False, "error": "message_too_long"})
         user_id = request.state.user
-        quota_cost = (
-            security.llm_web_search_cost
-            if (
-                orchestrator._requires_web_search(message)
-                or orchestrator._is_information_request(message)
-            )
-            else security.llm_max_tool_rounds
-        )
-        if not reserve_llm_budget(user_id, cost=quota_cost):
+        if not reserve_chat_budget(user_id, message):
             return JSONResponse(
                 status_code=429,
                 content={"ok": False, "error": "llm_daily_quota_exceeded", "message": "Daily trial quota reached"},

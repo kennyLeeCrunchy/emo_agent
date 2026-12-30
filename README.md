@@ -18,6 +18,14 @@
 
 自动积累与云端分类共享默认关闭。回答风格、开发偏好可分别授权。首次保存设置后，分类选择取代旧版 `EMO_AGENT_CLOUD_PREFERENCES` 开关。DeepSeek 当前对话、会话摘要和在线朗读仍会发送各自需要的文字。详见 [P3.4 设计与验证](architecture/P3.4-无感记忆提取与冲突更新.md)。
 
+### 中文个人记忆评测
+
+[P3.5 评测报告](architecture/P3.5-中文个人记忆评测.md) 分别记录短对话提取、摘要后入库、跨会话更新、项目检索、真实回答与授权路由。运行 `python -m benchmarks.p35 --replay benchmarks/p35/baseline.json` 即可用已保存的候选离线复测当前代码。运行 `python -m benchmarks.p35.chat` 检查普通聊天与搜索路径。两项均使用隔离的内存数据库。
+
+[P3.6.1 路由复测](architecture/P3.6.1-个人记忆与搜索路由.md) · [P3.6.2 记忆候选校验](architecture/P3.6.2-记忆候选证据校验.md) · 用 `python -m benchmarks.p35.grounding` 离线检查同义表达与错误候选。
+
+[P3.6.3 口语化偏好更新与冲突处理](architecture/P3.6.3-口语化偏好更新与冲突处理.md) · 用 `python -m benchmarks.p35.updates` 回放跨会话替换、追加、纠错和临时例外。
+
 ## 本地运行
 
 需要 Python 3.10+ 和 Node.js。

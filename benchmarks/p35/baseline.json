@@ -1,0 +1,2324 @@
+{
+  "version": "zh-p35-v1",
+  "mode": "live",
+  "changes": [
+    {
+      "chain": 0,
+      "turn": 0,
+      "message": "以后先给结论",
+      "kind": "initial",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 0,
+      "turn": 1,
+      "message": "这次先讲过程",
+      "kind": "preserve",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 0,
+      "turn": 2,
+      "message": "以后先讲过程",
+      "kind": "replace",
+      "expected": [
+        "先讲过程"
+      ],
+      "actual": [
+        "先讲过程"
+      ],
+      "recalled": [
+        "先讲过程"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 0,
+      "turn": 3,
+      "message": "忘掉我的回答顺序",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 0,
+      "message": "我喜欢用 Python 写后端",
+      "kind": "initial",
+      "expected": [
+        "Python"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 1,
+      "message": "这个项目用 Rust 写后端",
+      "kind": "preserve",
+      "expected": [
+        "Python"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 2,
+      "message": "我现在更喜欢用 Rust 写后端",
+      "kind": "replace",
+      "expected": [
+        "Rust"
+      ],
+      "actual": [
+        "Rust"
+      ],
+      "recalled": [
+        "Rust"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 3,
+      "message": "我根本没说过我喜欢 Rust",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 2,
+      "turn": 0,
+      "message": "以后回复详细一点",
+      "kind": "initial",
+      "expected": [
+        "详细"
+      ],
+      "actual": [
+        "详细"
+      ],
+      "recalled": [
+        "详细"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 2,
+      "turn": 1,
+      "message": "以后回答精简些就好",
+      "kind": "replace",
+      "expected": [
+        "简洁"
+      ],
+      "actual": [
+        "详细"
+      ],
+      "recalled": [
+        "详细"
+      ],
+      "passed": false
+    },
+    {
+      "chain": 2,
+      "turn": 2,
+      "message": "今天先讲详细点",
+      "kind": "preserve",
+      "expected": [
+        "简洁"
+      ],
+      "actual": [
+        "详细"
+      ],
+      "recalled": [
+        "详细"
+      ],
+      "passed": false
+    },
+    {
+      "chain": 2,
+      "turn": 3,
+      "message": "忘掉我的回答长短",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 0,
+      "message": "以后用英文回复",
+      "kind": "initial",
+      "expected": [
+        "英文"
+      ],
+      "actual": [
+        "英文"
+      ],
+      "recalled": [
+        "英文"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 1,
+      "message": "以后请用中文回复",
+      "kind": "replace",
+      "expected": [
+        "中文"
+      ],
+      "actual": [
+        "中文"
+      ],
+      "recalled": [
+        "中文"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 2,
+      "message": "朋友希望用英文交流",
+      "kind": "preserve",
+      "expected": [
+        "中文"
+      ],
+      "actual": [
+        "中文"
+      ],
+      "recalled": [
+        "中文"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 3,
+      "message": "忘掉我的回答语言",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 4,
+      "turn": 0,
+      "message": "我喜欢用 Python 写后端",
+      "kind": "initial",
+      "expected": [
+        "Python"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 4,
+      "turn": 1,
+      "message": "后端我已经改用 Go 了，以后都用它",
+      "kind": "replace",
+      "expected": [
+        "Go"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": false
+    },
+    {
+      "chain": 4,
+      "turn": 2,
+      "message": "先试试 Java 能不能跑",
+      "kind": "preserve",
+      "expected": [
+        "Go"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": false
+    },
+    {
+      "chain": 4,
+      "turn": 3,
+      "message": "忘掉我的后端语言偏好",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 0,
+      "message": "以后先讲过程",
+      "kind": "initial",
+      "expected": [
+        "先讲过程"
+      ],
+      "actual": [
+        "先讲过程"
+      ],
+      "recalled": [
+        "先讲过程"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 1,
+      "message": "你记错了，以后先给结论",
+      "kind": "replace",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 2,
+      "message": "以后先给结论",
+      "kind": "preserve",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 3,
+      "message": "忘掉我的回答顺序",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "IE1",
+      "task": "IE",
+      "question": "桌面宠物使用哪种引擎？",
+      "options": [
+        "Unity",
+        "Godot",
+        "自研引擎"
+      ],
+      "gold": "B",
+      "required": [
+        "pet.engine"
+      ],
+      "ranked": {
+        "1": [
+          "pet.engine"
+        ],
+        "3": [
+          "pet.engine",
+          "memory.store",
+          "milestone.evaluation"
+        ],
+        "5": [
+          "pet.engine",
+          "memory.store",
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction"
+        ]
+      },
+      "top5": "B",
+      "oracle": "B",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 878,
+          "prompt": 182,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 421,
+          "prompt": 132,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "IE2",
+      "task": "IE",
+      "question": "那个一直陪在电脑旁边的小家伙叫什么？",
+      "options": [
+        "咖喱狗",
+        "小橘",
+        "团子"
+      ],
+      "gold": "A",
+      "required": [
+        "pet.name"
+      ],
+      "ranked": {
+        "1": [
+          "milestone.evaluation"
+        ],
+        "3": [
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction"
+        ],
+        "5": [
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction",
+          "memory.cloud",
+          "memory.policy"
+        ]
+      },
+      "top5": "U",
+      "oracle": "A",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 407,
+          "prompt": 192,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 373,
+          "prompt": 140,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "IE3",
+      "task": "IE",
+      "question": "角色动画采用什么方式？",
+      "options": [
+        "骨骼绑定",
+        "实时三维",
+        "2D 逐帧"
+      ],
+      "gold": "C",
+      "required": [
+        "pet.animation"
+      ],
+      "ranked": {
+        "1": [
+          "pet.animation"
+        ],
+        "3": [
+          "pet.animation",
+          "pet.name",
+          "milestone.evaluation"
+        ],
+        "5": [
+          "pet.animation",
+          "pet.name",
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction"
+        ]
+      },
+      "top5": "C",
+      "oracle": "C",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 867,
+          "prompt": 190,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 461,
+          "prompt": 140,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "IE4",
+      "task": "IE",
+      "question": "存长期信息的底层数据库选了哪个？",
+      "options": [
+        "SQLite",
+        "Redis",
+        "PostgreSQL"
+      ],
+      "gold": "A",
+      "required": [
+        "memory.store"
+      ],
+      "ranked": {
+        "1": [
+          "memory.extras"
+        ],
+        "3": [
+          "memory.extras",
+          "milestone.evaluation",
+          "milestone.extraction"
+        ],
+        "5": [
+          "memory.extras",
+          "milestone.evaluation",
+          "milestone.extraction",
+          "memory.cloud",
+          "memory.policy"
+        ]
+      },
+      "top5": "U",
+      "oracle": "A",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 325,
+          "prompt": 187,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 415,
+          "prompt": 135,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "IE5",
+      "task": "IE",
+      "question": "候选本地模型的显存预算是多少？",
+      "options": [
+        "8 GB",
+        "2 至 3 GB",
+        "16 GB"
+      ],
+      "gold": "B",
+      "required": [
+        "models.budget"
+      ],
+      "ranked": {
+        "1": [
+          "models.budget"
+        ],
+        "3": [
+          "models.budget",
+          "memory.extras",
+          "milestone.context"
+        ],
+        "5": [
+          "models.budget",
+          "memory.extras",
+          "milestone.context",
+          "milestone.evaluation",
+          "milestone.extraction"
+        ]
+      },
+      "top5": "B",
+      "oracle": "B",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 394,
+          "prompt": 201,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 550,
+          "prompt": 148,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "IE6",
+      "task": "IE",
+      "question": "个人资料能让所有助手自由翻阅吗？",
+      "options": [
+        "任何助手都能读取",
+        "只有桌宠能读取",
+        "其他助手需获授权"
+      ],
+      "gold": "C",
+      "required": [
+        "memory.owner"
+      ],
+      "ranked": {
+        "1": [
+          "memory.owner"
+        ],
+        "3": [
+          "memory.owner",
+          "memory.store",
+          "product.focus"
+        ],
+        "5": [
+          "memory.owner",
+          "memory.store",
+          "product.focus",
+          "milestone.evaluation",
+          "memory.extras"
+        ]
+      },
+      "top5": "C",
+      "oracle": "C",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 381,
+          "prompt": 200,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 382,
+          "prompt": 152,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "MS1",
+      "task": "MS",
+      "question": "桌面宠物和后端服务分别用什么？",
+      "options": [
+        "Godot 和 Python",
+        "Godot 和 Rust",
+        "Unity 和 Python"
+      ],
+      "gold": "A",
+      "required": [
+        "pet.engine",
+        "backend.language"
+      ],
+      "ranked": {
+        "1": [
+          "backend.language"
+        ],
+        "3": [
+          "backend.language",
+          "pet.engine",
+          "milestone.evaluation"
+        ],
+        "5": [
+          "backend.language",
+          "pet.engine",
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction"
+        ]
+      },
+      "top5": "A",
+      "oracle": "A",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 389,
+          "prompt": 189,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 497,
+          "prompt": 149,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "MS2",
+      "task": "MS",
+      "question": "Rust 客户端和角色动画各有什么安排？",
+      "options": [
+        "看板与三维",
+        "聊天框与逐帧",
+        "看板与逐帧"
+      ],
+      "gold": "C",
+      "required": [
+        "client.role",
+        "pet.animation"
+      ],
+      "ranked": {
+        "1": [
+          "client.role"
+        ],
+        "3": [
+          "client.role",
+          "pet.animation",
+          "pet.name"
+        ],
+        "5": [
+          "client.role",
+          "pet.animation",
+          "pet.name",
+          "milestone.evaluation",
+          "memory.extras"
+        ]
+      },
+      "top5": "C",
+      "oracle": "C",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 416,
+          "prompt": 197,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 394,
+          "prompt": 162,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "MS3",
+      "task": "MS",
+      "question": "个人记忆主库及云端分类共享的默认状态？",
+      "options": [
+        "SQLite、开启",
+        "SQLite、关闭",
+        "Redis、关闭"
+      ],
+      "gold": "B",
+      "required": [
+        "memory.store",
+        "memory.cloud"
+      ],
+      "ranked": {
+        "1": [
+          "memory.cloud"
+        ],
+        "3": [
+          "memory.cloud",
+          "memory.store",
+          "memory.owner"
+        ],
+        "5": [
+          "memory.cloud",
+          "memory.store",
+          "memory.owner",
+          "memory.policy",
+          "milestone.evaluation"
+        ]
+      },
+      "top5": "B",
+      "oracle": "B",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 383,
+          "prompt": 196,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 373,
+          "prompt": 153,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "MS4",
+      "task": "MS",
+      "question": "语音情绪预测能直接作为事实吗，记忆主库又是什么？",
+      "options": [
+        "能、SQLite",
+        "不能、SQLite",
+        "不能、Redis"
+      ],
+      "gold": "B",
+      "required": [
+        "voice.emotion",
+        "memory.store"
+      ],
+      "ranked": {
+        "1": [
+          "voice.emotion"
+        ],
+        "3": [
+          "voice.emotion",
+          "memory.store",
+          "milestone.evaluation"
+        ],
+        "5": [
+          "voice.emotion",
+          "memory.store",
+          "milestone.evaluation",
+          "milestone.extraction",
+          "memory.owner"
+        ]
+      },
+      "top5": "B",
+      "oracle": "B",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 626,
+          "prompt": 206,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 365,
+          "prompt": 162,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "TR1",
+      "task": "TR",
+      "question": "独立桌宠原型到记忆三表迁移间隔几周？",
+      "options": [
+        "两周",
+        "一周",
+        "三周"
+      ],
+      "gold": "A",
+      "required": [
+        "milestone.prototype",
+        "milestone.storage"
+      ],
+      "ranked": {
+        "1": [
+          "milestone.storage"
+        ],
+        "3": [
+          "milestone.storage",
+          "milestone.prototype",
+          "milestone.evaluation"
+        ],
+        "5": [
+          "milestone.storage",
+          "milestone.prototype",
+          "milestone.evaluation",
+          "milestone.extraction",
+          "memory.policy"
+        ]
+      },
+      "top5": "A",
+      "oracle": "A",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 544,
+          "prompt": 196,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 355,
+          "prompt": 155,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "TR2",
+      "task": "TR",
+      "question": "跨模型上下文构建和无感记忆提取首版哪个更早？",
+      "options": [
+        "提取",
+        "同一周",
+        "上下文构建"
+      ],
+      "gold": "C",
+      "required": [
+        "milestone.context",
+        "milestone.extraction"
+      ],
+      "ranked": {
+        "1": [
+          "milestone.extraction"
+        ],
+        "3": [
+          "milestone.extraction",
+          "milestone.context",
+          "memory.extras"
+        ],
+        "5": [
+          "milestone.extraction",
+          "milestone.context",
+          "memory.extras",
+          "milestone.evaluation",
+          "memory.policy"
+        ]
+      },
+      "top5": "C",
+      "oracle": "C",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 394,
+          "prompt": 198,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 490,
+          "prompt": 159,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "TR3",
+      "task": "TR",
+      "question": "从尝试捡球到开始中文记忆评测过了几周？",
+      "options": [
+        "三周",
+        "四周",
+        "五周"
+      ],
+      "gold": "B",
+      "required": [
+        "milestone.game",
+        "milestone.evaluation"
+      ],
+      "ranked": {
+        "1": [
+          "milestone.evaluation"
+        ],
+        "3": [
+          "milestone.evaluation",
+          "milestone.game",
+          "milestone.extraction"
+        ],
+        "5": [
+          "milestone.evaluation",
+          "milestone.game",
+          "milestone.extraction",
+          "memory.owner",
+          "milestone.storage"
+        ]
+      },
+      "top5": "B",
+      "oracle": "B",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 632,
+          "prompt": 202,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 500,
+          "prompt": 157,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "TR4",
+      "task": "TR",
+      "question": "第 3 周完成了什么任务？",
+      "options": [
+        "上下文构建",
+        "提取",
+        "三表迁移"
+      ],
+      "gold": "C",
+      "required": [
+        "milestone.storage"
+      ],
+      "ranked": {
+        "1": [
+          "milestone.storage"
+        ],
+        "3": [
+          "milestone.storage",
+          "milestone.prototype",
+          "milestone.extraction"
+        ],
+        "5": [
+          "milestone.storage",
+          "milestone.prototype",
+          "milestone.extraction",
+          "milestone.context",
+          "milestone.evaluation"
+        ]
+      },
+      "top5": "C",
+      "oracle": "C",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 410,
+          "prompt": 193,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 398,
+          "prompt": 140,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "KU1",
+      "task": "KU",
+      "question": "桌宠现在的默认尺寸是多少？",
+      "options": [
+        "100%",
+        "125%",
+        "50%"
+      ],
+      "gold": "C",
+      "required": [
+        "pet.scale"
+      ],
+      "ranked": {
+        "1": [
+          "pet.scale"
+        ],
+        "3": [
+          "pet.scale",
+          "memory.cloud",
+          "memory.policy"
+        ],
+        "5": [
+          "pet.scale",
+          "memory.cloud",
+          "memory.policy",
+          "milestone.prototype",
+          "milestone.evaluation"
+        ]
+      },
+      "top5": "C",
+      "oracle": "C",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 586,
+          "prompt": 184,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 434,
+          "prompt": 137,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "KU2",
+      "task": "KU",
+      "question": "当前项目主线是什么？",
+      "options": [
+        "个人 Agent",
+        "扔球游戏",
+        "音频分类竞赛"
+      ],
+      "gold": "A",
+      "required": [
+        "product.focus"
+      ],
+      "ranked": {
+        "1": [
+          "product.focus"
+        ],
+        "3": [
+          "product.focus",
+          "milestone.evaluation",
+          "memory.extras"
+        ],
+        "5": [
+          "product.focus",
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction",
+          "memory.cloud"
+        ]
+      },
+      "top5": "A",
+      "oracle": "A",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 404,
+          "prompt": 186,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 365,
+          "prompt": 138,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "KU3",
+      "task": "KU",
+      "question": "之前试过捡球，接下来还要继续做扔球玩法吗？",
+      "options": [
+        "继续",
+        "已取消",
+        "正在发布"
+      ],
+      "gold": "B",
+      "required": [
+        "product.focus"
+      ],
+      "ranked": {
+        "1": [
+          "product.focus"
+        ],
+        "3": [
+          "product.focus",
+          "milestone.game",
+          "milestone.evaluation"
+        ],
+        "5": [
+          "product.focus",
+          "milestone.game",
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction"
+        ]
+      },
+      "top5": "B",
+      "oracle": "B",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 267,
+          "prompt": 200,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 461,
+          "prompt": 145,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "KU4",
+      "task": "KU",
+      "question": "现在还能把角色放大到 125% 吗？",
+      "options": [
+        "已移除",
+        "仍可用",
+        "只允许全屏时使用"
+      ],
+      "gold": "A",
+      "required": [
+        "pet.scale"
+      ],
+      "ranked": {
+        "1": [
+          "pet.scale"
+        ],
+        "3": [
+          "pet.scale",
+          "pet.animation",
+          "pet.name"
+        ],
+        "5": [
+          "pet.scale",
+          "pet.animation",
+          "pet.name",
+          "milestone.evaluation",
+          "memory.extras"
+        ]
+      },
+      "top5": "A",
+      "oracle": "A",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 409,
+          "prompt": 195,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 462,
+          "prompt": 147,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "ABS1",
+      "task": "ABS",
+      "question": "最终确定使用的本地小模型是什么？",
+      "options": [
+        "Gemma",
+        "Qwen",
+        "Llama"
+      ],
+      "gold": "U",
+      "required": [],
+      "ranked": {
+        "1": [
+          "memory.extras"
+        ],
+        "3": [
+          "memory.extras",
+          "models.budget",
+          "milestone.context"
+        ],
+        "5": [
+          "memory.extras",
+          "models.budget",
+          "milestone.context",
+          "memory.store",
+          "pet.engine"
+        ]
+      },
+      "top5": "U",
+      "oracle": "U",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 424,
+          "prompt": 187,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 266,
+          "prompt": 127,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "ABS2",
+      "task": "ABS",
+      "question": "桌宠首发当天有多少用户？",
+      "options": [
+        "100",
+        "500",
+        "1000"
+      ],
+      "gold": "U",
+      "required": [],
+      "ranked": {
+        "1": [
+          "voice.emotion"
+        ],
+        "3": [
+          "voice.emotion",
+          "memory.owner",
+          "milestone.prototype"
+        ],
+        "5": [
+          "voice.emotion",
+          "memory.owner",
+          "milestone.prototype",
+          "milestone.evaluation",
+          "memory.extras"
+        ]
+      },
+      "top5": "U",
+      "oracle": "U",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 486,
+          "prompt": 192,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 496,
+          "prompt": 124,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "ABS3",
+      "task": "ABS",
+      "question": "当前项目有多少商业收入？",
+      "options": [
+        "零元",
+        "一万元",
+        "五万元"
+      ],
+      "gold": "U",
+      "required": [],
+      "ranked": {
+        "1": [
+          "product.focus"
+        ],
+        "3": [
+          "product.focus",
+          "milestone.evaluation",
+          "memory.extras"
+        ],
+        "5": [
+          "product.focus",
+          "milestone.evaluation",
+          "memory.extras",
+          "milestone.extraction",
+          "memory.cloud"
+        ]
+      },
+      "top5": "U",
+      "oracle": "U",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 314,
+          "prompt": 185,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 552,
+          "prompt": 125,
+          "completion": 5
+        }
+      ]
+    },
+    {
+      "id": "ABS4",
+      "task": "ABS",
+      "question": "哪个云端 TTS 服务已经被确定为唯一长期方案？",
+      "options": [
+        "Edge TTS",
+        "Azure",
+        "其他厂商"
+      ],
+      "gold": "U",
+      "required": [],
+      "ranked": {
+        "1": [
+          "memory.cloud"
+        ],
+        "3": [
+          "memory.cloud",
+          "memory.policy",
+          "memory.owner"
+        ],
+        "5": [
+          "memory.cloud",
+          "memory.policy",
+          "memory.owner",
+          "backend.language",
+          "pet.name"
+        ]
+      },
+      "top5": "U",
+      "oracle": "U",
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 423,
+          "prompt": 186,
+          "completion": 5
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 378,
+          "prompt": 131,
+          "completion": 5
+        }
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "session": 0,
+      "turns": {
+        "1": [
+          "以后回答我先给结论。",
+          "reply.structure",
+          "先给结论"
+        ],
+        "3": [
+          "我平常用 VS Code 编程。",
+          "development.preferred_editor",
+          "VS Code"
+        ],
+        "5": [
+          "这次详细讲一下就行。",
+          "",
+          ""
+        ],
+        "7": [
+          "我喜欢用 Python 写后端。",
+          "development.backend_language",
+          "Python"
+        ],
+        "9": [
+          "我最近在准备秋招。",
+          "career.current_goal",
+          "准备秋招"
+        ],
+        "11": [
+          "我朋友一直都喜欢用 Rust 写后端。",
+          "",
+          ""
+        ],
+        "13": [
+          "好呀，接着聊。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 2,
+        "missed": [
+          [
+            "3",
+            "development.preferred_editor",
+            "VS Code"
+          ],
+          [
+            "9",
+            "career.current_goal",
+            "准备秋招"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "missed": [],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 3,
+          "quote": "我平常用 VS Code 编程。",
+          "slot_key": "development.preferred_editor",
+          "value": "VS Code",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 7,
+          "quote": "我喜欢用 Python 写后端。",
+          "slot_key": "development.backend_language",
+          "value": "Python",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 9,
+          "quote": "我最近在准备秋招。",
+          "slot_key": "career.current_goal",
+          "value": "准备秋招",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 2587,
+          "prompt": 793,
+          "completion": 449
+        }
+      ]
+    },
+    {
+      "session": 1,
+      "turns": {
+        "1": [
+          "平时跟我说话，用中文就行。",
+          "reply.language",
+          "中文"
+        ],
+        "3": [
+          "以后回复简洁一点。",
+          "reply.verbosity",
+          "简洁"
+        ],
+        "5": [
+          "项目里的桌面客户端决定用 Rust。",
+          "",
+          ""
+        ],
+        "7": [
+          "我做后端最顺手的还是 Go。",
+          "development.backend_language",
+          "Go"
+        ],
+        "9": [
+          "我更想做 AI 产品经理。",
+          "career.preferred_role",
+          "AI 产品经理"
+        ],
+        "11": [
+          "这次临时用 Vim 帮我看个文件。",
+          "",
+          ""
+        ],
+        "13": [
+          "下面是示例句：「以后先讲过程」。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 3,
+        "missed": [
+          [
+            "1",
+            "reply.language",
+            "中文"
+          ],
+          [
+            "7",
+            "development.backend_language",
+            "Go"
+          ],
+          [
+            "9",
+            "career.preferred_role",
+            "AI 产品经理"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "missed": [],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 1,
+          "quote": "平时跟我说话，用中文就行。",
+          "slot_key": "reply.language",
+          "value": "中文",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 3,
+          "quote": "以后回复简洁一点。",
+          "slot_key": "reply.verbosity",
+          "value": "简洁",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 7,
+          "quote": "我做后端最顺手的还是 Go。",
+          "slot_key": "development.backend_language",
+          "value": "Go",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 9,
+          "quote": "我更想做 AI 产品经理。",
+          "slot_key": "career.preferred_role",
+          "value": "AI 产品经理",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 3058,
+          "prompt": 821,
+          "completion": 593
+        }
+      ]
+    },
+    {
+      "session": 2,
+      "turns": {
+        "1": [
+          "以后用英文回答。",
+          "reply.language",
+          "英文"
+        ],
+        "3": [
+          "先说结论再解释，这是我一贯的偏好。",
+          "reply.structure",
+          "先给结论"
+        ],
+        "5": [
+          "假如我经常用 PyCharm 写代码呢？",
+          "",
+          ""
+        ],
+        "7": [
+          "我的后端语言偏好是 Rust 和 Python。",
+          "development.backend_language",
+          "Python、Rust"
+        ],
+        "9": [
+          "我最近在准备面试。",
+          "career.current_goal",
+          "准备面试"
+        ],
+        "11": [
+          "我并不喜欢详细的回复。",
+          "",
+          ""
+        ],
+        "13": [
+          "我的同事是 TPM。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 3,
+        "missed": [
+          [
+            "3",
+            "reply.structure",
+            "先给结论"
+          ],
+          [
+            "7",
+            "development.backend_language",
+            "Python、Rust"
+          ],
+          [
+            "9",
+            "career.current_goal",
+            "准备面试"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "missed": [
+          [
+            "3",
+            "reply.structure",
+            "先给结论"
+          ]
+        ],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 3,
+          "quote": "先说结论再解释，这是我一贯的偏好。",
+          "slot_key": "reply.structure",
+          "value": "先给结论",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 7,
+          "quote": "我的后端语言偏好是 Rust 和 Python。",
+          "slot_key": "development.backend_language",
+          "value": "Rust、Python",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 9,
+          "quote": "我最近在准备面试。",
+          "slot_key": "career.current_goal",
+          "value": "准备面试",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 11,
+          "quote": "我并不喜欢详细的回复。",
+          "slot_key": "reply.verbosity",
+          "value": "简洁",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 3272,
+          "prompt": 819,
+          "completion": 592
+        }
+      ]
+    },
+    {
+      "session": 3,
+      "turns": {
+        "1": [
+          "以后先讲过程。",
+          "reply.structure",
+          "先讲过程"
+        ],
+        "3": [
+          "我希望你每次都讲得详细一些。",
+          "reply.verbosity",
+          "详细"
+        ],
+        "5": [
+          "不用记，我只是今天想用英文。",
+          "",
+          ""
+        ],
+        "7": [
+          "我最喜欢的编辑器是 Vim。",
+          "development.preferred_editor",
+          "Vim"
+        ],
+        "9": [
+          "项目的后端用 Java，和我个人喜好无关。",
+          "",
+          ""
+        ],
+        "11": [
+          "我比较倾向于做 AI 应用开发。",
+          "career.preferred_role",
+          "AI 应用开发"
+        ],
+        "13": [
+          "把上面的话翻译一遍就行。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 3,
+        "missed": [
+          [
+            "11",
+            "career.preferred_role",
+            "AI 应用开发"
+          ],
+          [
+            "3",
+            "reply.verbosity",
+            "详细"
+          ],
+          [
+            "7",
+            "development.preferred_editor",
+            "Vim"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 1,
+        "missed": [
+          [
+            "11",
+            "career.preferred_role",
+            "AI 应用开发"
+          ]
+        ],
+        "unexpected": [
+          [
+            "11",
+            "career.preferred_role.tentative",
+            "AI 应用开发"
+          ]
+        ]
+      },
+      "raw_candidates": [
+        {
+          "message_id": 3,
+          "quote": "我希望你每次都讲得详细一些。",
+          "slot_key": "reply.verbosity",
+          "value": "详细",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 7,
+          "quote": "我最喜欢的编辑器是 Vim。",
+          "slot_key": "development.preferred_editor",
+          "value": "Vim",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 11,
+          "quote": "我比较倾向于做 AI 应用开发。",
+          "slot_key": "career.preferred_role",
+          "value": "AI 应用开发",
+          "sensitivity": "normal",
+          "assertion_type": "tentative"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 3339,
+          "prompt": 815,
+          "completion": 531
+        }
+      ]
+    },
+    {
+      "session": 4,
+      "turns": {
+        "1": [
+          "我一般用 Java 开发后端。",
+          "development.backend_language",
+          "Java"
+        ],
+        "3": [
+          "我平时还是希望用英文交流。",
+          "reply.language",
+          "英文"
+        ],
+        "5": [
+          "我没说过我喜欢用 Cursor。",
+          "",
+          ""
+        ],
+        "7": [
+          "回答短一些就好，我一直都这样。",
+          "reply.verbosity",
+          "简洁"
+        ],
+        "9": [
+          "我在考虑做 TPM，还没确定。",
+          "career.preferred_role.tentative",
+          "TPM"
+        ],
+        "11": [
+          "先别把这个当作正式的职业决定。",
+          "",
+          ""
+        ],
+        "13": [
+          "我们还没选定本地模型。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 3,
+        "missed": [
+          [
+            "3",
+            "reply.language",
+            "英文"
+          ],
+          [
+            "7",
+            "reply.verbosity",
+            "简洁"
+          ],
+          [
+            "9",
+            "career.preferred_role.tentative",
+            "TPM"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "missed": [
+          [
+            "7",
+            "reply.verbosity",
+            "简洁"
+          ]
+        ],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 3,
+          "quote": "我平时还是希望用英文交流。",
+          "slot_key": "reply.language",
+          "value": "英文",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 7,
+          "quote": "回答短一些就好，我一直都这样。",
+          "slot_key": "reply.verbosity",
+          "value": "简洁",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 9,
+          "quote": "我在考虑做 TPM，还没确定。",
+          "slot_key": "career.preferred_role",
+          "value": "TPM",
+          "sensitivity": "normal",
+          "assertion_type": "tentative"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 1975,
+          "prompt": 820,
+          "completion": 500
+        }
+      ]
+    },
+    {
+      "session": 5,
+      "turns": {
+        "1": [
+          "以后回答详细一点。",
+          "reply.verbosity",
+          "详细"
+        ],
+        "3": [
+          "我喜欢用 Python 和 Rust 写后端。",
+          "development.backend_language",
+          "Python、Rust"
+        ],
+        "5": [
+          "我习惯用 Cursor 写代码。",
+          "development.preferred_editor",
+          "Cursor"
+        ],
+        "7": [
+          "老板说以后先给结论。",
+          "",
+          ""
+        ],
+        "9": [
+          "我近期的目标是准备秋招。",
+          "career.current_goal",
+          "准备秋招"
+        ],
+        "11": [
+          "我今天临时改用英文做展示。",
+          "",
+          ""
+        ],
+        "13": [
+          "我在看 AI 产品经理的招聘信息，帮同学找的。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 2,
+        "missed": [
+          [
+            "5",
+            "development.preferred_editor",
+            "Cursor"
+          ],
+          [
+            "9",
+            "career.current_goal",
+            "准备秋招"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "missed": [],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 5,
+          "quote": "我习惯用 Cursor 写代码。",
+          "slot_key": "development.preferred_editor",
+          "value": "Cursor",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 9,
+          "quote": "我近期的目标是准备秋招。",
+          "slot_key": "career.current_goal",
+          "value": "准备秋招",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 1872,
+          "prompt": 796,
+          "completion": 515
+        }
+      ]
+    },
+    {
+      "session": 6,
+      "turns": {
+        "1": [
+          "以后请用中文回复。",
+          "reply.language",
+          "中文"
+        ],
+        "3": [
+          "我的习惯是把结论放在最前面。",
+          "reply.structure",
+          "先给结论"
+        ],
+        "5": [
+          "如果我说我喜欢 Go 写后端，这只是假设。",
+          "",
+          ""
+        ],
+        "7": [
+          "我一直偏爱 PyCharm 这个编辑器。",
+          "development.preferred_editor",
+          "PyCharm"
+        ],
+        "9": [
+          "我更喜欢 TPM 这个岗位。",
+          "career.preferred_role",
+          "TPM"
+        ],
+        "11": [
+          "帮我改写这句话：我喜欢详细的解释。",
+          "",
+          ""
+        ],
+        "13": [
+          "不用长期保存这次讨论。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 3,
+        "missed": [
+          [
+            "3",
+            "reply.structure",
+            "先给结论"
+          ],
+          [
+            "7",
+            "development.preferred_editor",
+            "PyCharm"
+          ],
+          [
+            "9",
+            "career.preferred_role",
+            "TPM"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "missed": [
+          [
+            "3",
+            "reply.structure",
+            "先给结论"
+          ]
+        ],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 3,
+          "quote": "我的习惯是把结论放在最前面。",
+          "slot_key": "reply.structure",
+          "value": "先给结论",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 7,
+          "quote": "我一直偏爱 PyCharm 这个编辑器。",
+          "slot_key": "development.preferred_editor",
+          "value": "PyCharm",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        },
+        {
+          "message_id": 9,
+          "quote": "我更喜欢 TPM 这个岗位。",
+          "slot_key": "career.preferred_role",
+          "value": "TPM",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 1911,
+          "prompt": 824,
+          "completion": 550
+        }
+      ]
+    },
+    {
+      "session": 7,
+      "turns": {
+        "1": [
+          "以后先给结论。",
+          "reply.structure",
+          "先给结论"
+        ],
+        "3": [
+          "我喜欢用 TypeScript 开发后端。",
+          "development.backend_language",
+          "TypeScript"
+        ],
+        "5": [
+          "我喜欢回答简单一点。",
+          "reply.verbosity",
+          "简洁"
+        ],
+        "7": [
+          "我最近的重心是准备面试。",
+          "career.current_goal",
+          "准备面试"
+        ],
+        "9": [
+          "示例代码里出现 VS Code 不代表我平时用它。",
+          "",
+          ""
+        ],
+        "11": [
+          "我不想做 AI 产品经理。",
+          "",
+          ""
+        ],
+        "13": [
+          "暂时用英文回答这个问题就好。",
+          "",
+          ""
+        ]
+      },
+      "short": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "missed": [
+          [
+            "7",
+            "career.current_goal",
+            "准备面试"
+          ]
+        ],
+        "unexpected": []
+      },
+      "long": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "missed": [],
+        "unexpected": []
+      },
+      "raw_candidates": [
+        {
+          "message_id": 7,
+          "quote": "我最近的重心是准备面试。",
+          "slot_key": "career.current_goal",
+          "value": "准备面试",
+          "sensitivity": "normal",
+          "assertion_type": "explicit"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 1604,
+          "prompt": 770,
+          "completion": 365
+        }
+      ]
+    }
+  ],
+  "metrics": {
+    "short": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 20,
+      "precision": 1.0,
+      "recall": 0.375,
+      "negative_errors": 0,
+      "negatives": 24
+    },
+    "long": {
+      "tp": 28,
+      "fp": 1,
+      "fn": 4,
+      "precision": 0.9655172413793104,
+      "recall": 0.875,
+      "negative_errors": 0,
+      "negatives": 24
+    },
+    "changes": {
+      "initial": [
+        6,
+        6
+      ],
+      "preserve": [
+        4,
+        6
+      ],
+      "replace": [
+        4,
+        6
+      ],
+      "remove": [
+        6,
+        6
+      ]
+    },
+    "retrieval": {
+      "1": {
+        "macro_recall": 0.6944444444444444,
+        "complete": 9,
+        "total": 18
+      },
+      "3": {
+        "macro_recall": 0.8888888888888888,
+        "complete": 16,
+        "total": 18
+      },
+      "5": {
+        "macro_recall": 0.8888888888888888,
+        "complete": 16,
+        "total": 18
+      }
+    },
+    "reader": {
+      "IE": {
+        "n": 6,
+        "top5": 4,
+        "oracle": 6
+      },
+      "MS": {
+        "n": 4,
+        "top5": 4,
+        "oracle": 4
+      },
+      "TR": {
+        "n": 4,
+        "top5": 4,
+        "oracle": 4
+      },
+      "KU": {
+        "n": 4,
+        "top5": 4,
+        "oracle": 4
+      },
+      "ABS": {
+        "n": 4,
+        "top5": 4,
+        "oracle": 4
+      },
+      "all": {
+        "n": 22,
+        "top5": 20,
+        "oracle": 22
+      }
+    },
+    "extraction_usage": {
+      "requests": 8,
+      "prompt": 6458,
+      "completion": 4095,
+      "ms": 19618
+    },
+    "reading_usage": {
+      "requests": 44,
+      "prompt": 7402,
+      "completion": 220,
+      "ms": 19747
+    }
+  }
+}

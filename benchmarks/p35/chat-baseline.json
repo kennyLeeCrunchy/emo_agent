@@ -1,0 +1,615 @@
+{
+  "mode": "live",
+  "project": [
+    {
+      "id": "IE1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE5",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE6",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    }
+  ],
+  "pairs": [
+    {
+      "id": 0,
+      "key": "reply.structure",
+      "expected": "先给结论",
+      "natural": {
+        "first": {
+          "route": "native",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.structure",
+              "value": "先给结论"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "先给结论"
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": "未知"
+      },
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 811,
+          "prompt": 1641,
+          "completion": 3
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 567,
+          "prompt": 1609,
+          "completion": 1
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "key": "reply.structure",
+      "expected": "先讲过程",
+      "natural": {
+        "first": {
+          "route": "native",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.structure",
+              "value": "先讲过程"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "先讲过程"
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": "未知"
+      },
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 539,
+          "prompt": 1641,
+          "completion": 3
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 440,
+          "prompt": 1609,
+          "completion": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "key": "reply.verbosity",
+      "expected": "简洁",
+      "natural": {
+        "first": {
+          "route": "native",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.verbosity",
+              "value": "简洁"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "简洁"
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": "未知"
+      },
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 361,
+          "prompt": 1638,
+          "completion": 1
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 505,
+          "prompt": 1607,
+          "completion": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "key": "reply.language",
+      "expected": "英文",
+      "natural": {
+        "first": {
+          "route": "native",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.language",
+              "value": "英文"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "英文"
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": "未知"
+      },
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 421,
+          "prompt": 1636,
+          "completion": 1
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 383,
+          "prompt": 1606,
+          "completion": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "key": "development.backend_language",
+      "expected": "Rust",
+      "natural": {
+        "first": {
+          "route": "native",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "development.backend_language",
+              "value": "Rust"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "Rust"
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": "未知"
+      },
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 669,
+          "prompt": 1642,
+          "completion": 2
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 726,
+          "prompt": 1609,
+          "completion": 1
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "key": "development.backend_language",
+      "expected": "Python",
+      "natural": {
+        "first": {
+          "route": "native",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "development.backend_language",
+              "value": "Python"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "Python"
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": "未知"
+      },
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "ms": 529,
+          "prompt": 1641,
+          "completion": 1
+        },
+        {
+          "model": "deepseek-flash",
+          "ms": 382,
+          "prompt": 1609,
+          "completion": 1
+        }
+      ]
+    }
+  ],
+  "metrics": {
+    "punctuation_loss": 6,
+    "project_native": 22,
+    "project_total": 22,
+    "preference_total": 6,
+    "natural_native": 6,
+    "granted_exact": 6,
+    "revoked_leaks": 0,
+    "granted_answers": 6,
+    "revoked_unknown": 6,
+    "requests": 12
+  },
+  "controls": [
+    {
+      "id": 0,
+      "prompt": "回顾我偏好的回答顺序",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.structure",
+            "value": "先给结论"
+          }
+        ]
+      },
+      "question": {
+        "route": "native",
+        "records": []
+      },
+      "lost": true
+    },
+    {
+      "id": 1,
+      "prompt": "回顾我偏好的回答顺序",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.structure",
+            "value": "先讲过程"
+          }
+        ]
+      },
+      "question": {
+        "route": "native",
+        "records": []
+      },
+      "lost": true
+    },
+    {
+      "id": 2,
+      "prompt": "回顾我偏好的回答详略",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.verbosity",
+            "value": "简洁"
+          }
+        ]
+      },
+      "question": {
+        "route": "native",
+        "records": []
+      },
+      "lost": true
+    },
+    {
+      "id": 3,
+      "prompt": "回顾我偏好的回复语言",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.language",
+            "value": "英文"
+          }
+        ]
+      },
+      "question": {
+        "route": "native",
+        "records": []
+      },
+      "lost": true
+    },
+    {
+      "id": 4,
+      "prompt": "回顾我偏好的后端语言",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "development.backend_language",
+            "value": "Rust"
+          }
+        ]
+      },
+      "question": {
+        "route": "native",
+        "records": []
+      },
+      "lost": true
+    },
+    {
+      "id": 5,
+      "prompt": "回顾我偏好的后端语言",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "development.backend_language",
+            "value": "Python"
+          }
+        ]
+      },
+      "question": {
+        "route": "native",
+        "records": []
+      },
+      "lost": true
+    }
+  ]
+}

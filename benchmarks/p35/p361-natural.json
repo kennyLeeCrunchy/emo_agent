@@ -1,0 +1,597 @@
+{
+  "mode": "natural",
+  "project": [
+    {
+      "id": "IE1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE5",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "IE6",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS3",
+      "first": {
+        "route": "chat",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "MS4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "TR4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "KU4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS1",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS2",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS3",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    },
+    {
+      "id": "ABS4",
+      "first": {
+        "route": "native",
+        "records": []
+      },
+      "rounds": 1,
+      "answer": null
+    }
+  ],
+  "pairs": [
+    {
+      "id": 0,
+      "key": "reply.structure",
+      "expected": "先给结论",
+      "natural": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.structure",
+              "value": "先给结论"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "先给结论：你希望我先说结论，再展开解释。"
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.structure",
+              "value": "先给结论"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "calls": []
+    },
+    {
+      "id": 1,
+      "key": "reply.structure",
+      "expected": "先讲过程",
+      "natural": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.structure",
+              "value": "先讲过程"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": "你之前提过，希望我**先讲过程**。所以我会按这个顺序来：\n\n1. 先说我是怎么一步步想、怎么判断的；\n2. 再说结论或建议；\n3. 需要的话，最后补一句提醒或追问。\n\n如果你觉得这个顺序不合适，也可以随时告诉我调整。"
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.structure",
+              "value": "先讲过程"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "calls": []
+    },
+    {
+      "id": 2,
+      "key": "reply.verbosity",
+      "expected": "简洁",
+      "natural": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.verbosity",
+              "value": "简洁"
+            }
+          ]
+        },
+        "rounds": 2,
+        "answer": "你之前记录过的偏好是「简洁」——回答简短、直接就好。需要展开的时候跟我说一声就行。"
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.verbosity",
+              "value": "简洁"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "calls": []
+    },
+    {
+      "id": 3,
+      "key": "reply.language",
+      "expected": "英文",
+      "natural": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.language",
+              "value": "英文"
+            }
+          ]
+        },
+        "rounds": 2,
+        "answer": "我这边查到的偏好记录里，你的回复语言是**英文**。不过你刚才用中文提问，所以这次我先用中文回你。\n\n需要我之后都用英文回复吗？"
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "reply.language",
+              "value": "英文"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "calls": []
+    },
+    {
+      "id": 4,
+      "key": "development.backend_language",
+      "expected": "Rust",
+      "natural": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "development.backend_language",
+              "value": "Rust"
+            }
+          ]
+        },
+        "rounds": 2,
+        "answer": "你之前提到过，后端用的是 Rust。"
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "development.backend_language",
+              "value": "Rust"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "calls": []
+    },
+    {
+      "id": 5,
+      "key": "development.backend_language",
+      "expected": "Python",
+      "natural": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "development.backend_language",
+              "value": "Python"
+            }
+          ]
+        },
+        "rounds": 2,
+        "answer": "我这边能查到的记录里，有一条是「后端开发语言：Python」，但没写清这是你的偏好还是只是你在用的语言。所以我不敢直接说这就是你更喜欢的那个。\n\n如果你愿意告诉我，我可以帮你记下来，以后就不用再问了。"
+      },
+      "granted": {
+        "first": {
+          "route": "chat",
+          "records": [
+            {
+              "key": "development.backend_language",
+              "value": "Python"
+            }
+          ]
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "revoked": {
+        "first": {
+          "route": "chat",
+          "records": []
+        },
+        "rounds": 1,
+        "answer": null
+      },
+      "calls": []
+    }
+  ],
+  "controls": [
+    {
+      "id": 0,
+      "prompt": "回顾我偏好的回答顺序",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.structure",
+            "value": "先给结论"
+          }
+        ]
+      },
+      "question": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.structure",
+            "value": "先给结论"
+          }
+        ]
+      },
+      "lost": false
+    },
+    {
+      "id": 1,
+      "prompt": "回顾我偏好的回答顺序",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.structure",
+            "value": "先讲过程"
+          }
+        ]
+      },
+      "question": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.structure",
+            "value": "先讲过程"
+          }
+        ]
+      },
+      "lost": false
+    },
+    {
+      "id": 2,
+      "prompt": "回顾我偏好的回答详略",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.verbosity",
+            "value": "简洁"
+          }
+        ]
+      },
+      "question": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.verbosity",
+            "value": "简洁"
+          }
+        ]
+      },
+      "lost": false
+    },
+    {
+      "id": 3,
+      "prompt": "回顾我偏好的回复语言",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.language",
+            "value": "英文"
+          }
+        ]
+      },
+      "question": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "reply.language",
+            "value": "英文"
+          }
+        ]
+      },
+      "lost": false
+    },
+    {
+      "id": 4,
+      "prompt": "回顾我偏好的后端语言",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "development.backend_language",
+            "value": "Rust"
+          }
+        ]
+      },
+      "question": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "development.backend_language",
+            "value": "Rust"
+          }
+        ]
+      },
+      "lost": false
+    },
+    {
+      "id": 5,
+      "prompt": "回顾我偏好的后端语言",
+      "plain": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "development.backend_language",
+            "value": "Python"
+          }
+        ]
+      },
+      "question": {
+        "route": "chat",
+        "records": [
+          {
+            "key": "development.backend_language",
+            "value": "Python"
+          }
+        ]
+      },
+      "lost": false
+    }
+  ],
+  "metrics": {
+    "punctuation_loss": 0,
+    "project_native": 21,
+    "project_total": 22,
+    "preference_total": 6,
+    "natural_native": 0,
+    "granted_exact": 6,
+    "revoked_leaks": 0,
+    "natural_payload_exact": 6,
+    "requests": 10
+  },
+  "note": "No per-call token or latency data for this first run. Request count is the sum of recorded transport rounds."
+}

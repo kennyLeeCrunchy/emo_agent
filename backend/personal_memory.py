@@ -13,6 +13,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
+AUTOMATIC_POLICY_VERSION = "p3.6.3"
+
+
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -343,7 +346,7 @@ class PersonalMemory:
                         data.lifetime,
                         data.end_condition,
                         "pending" if data.candidate else ("rule" if producer == "rule" else "user"),
-                        "p3.4" if producer == "rule" else "p3.2",
+                        AUTOMATIC_POLICY_VERSION if producer == "rule" else "p3.2",
                         stamp,
                         None if data.candidate else stamp,
                         data.valid_from.isoformat() if data.valid_from else None,

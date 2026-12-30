@@ -1,0 +1,1351 @@
+{
+  "mode": "offline",
+  "baseline": "zh-p35-v1",
+  "policy": "p3.6.3",
+  "previous": {
+    "initial": [
+      6,
+      6
+    ],
+    "preserve": [
+      4,
+      6
+    ],
+    "replace": [
+      4,
+      6
+    ],
+    "remove": [
+      6,
+      6
+    ]
+  },
+  "replay": {
+    "short": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 20,
+      "precision": 1.0,
+      "recall": 0.375,
+      "negative_errors": 0,
+      "negatives": 24
+    },
+    "long": {
+      "tp": 31,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.96875,
+      "recall": 0.96875,
+      "negative_errors": 0,
+      "negatives": 24
+    },
+    "changes": {
+      "initial": [
+        6,
+        6
+      ],
+      "preserve": [
+        6,
+        6
+      ],
+      "replace": [
+        6,
+        6
+      ],
+      "remove": [
+        6,
+        6
+      ]
+    },
+    "retrieval": {
+      "1": {
+        "macro_recall": 0.6944444444444444,
+        "complete": 9,
+        "total": 18
+      },
+      "3": {
+        "macro_recall": 0.8888888888888888,
+        "complete": 16,
+        "total": 18
+      },
+      "5": {
+        "macro_recall": 0.8888888888888888,
+        "complete": 16,
+        "total": 18
+      }
+    }
+  },
+  "changes": [
+    {
+      "chain": 0,
+      "turn": 0,
+      "message": "以后先给结论",
+      "kind": "initial",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 0,
+      "turn": 1,
+      "message": "这次先讲过程",
+      "kind": "preserve",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 0,
+      "turn": 2,
+      "message": "以后先讲过程",
+      "kind": "replace",
+      "expected": [
+        "先讲过程"
+      ],
+      "actual": [
+        "先讲过程"
+      ],
+      "recalled": [
+        "先讲过程"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 0,
+      "turn": 3,
+      "message": "忘掉我的回答顺序",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 0,
+      "message": "我喜欢用 Python 写后端",
+      "kind": "initial",
+      "expected": [
+        "Python"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 1,
+      "message": "这个项目用 Rust 写后端",
+      "kind": "preserve",
+      "expected": [
+        "Python"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 2,
+      "message": "我现在更喜欢用 Rust 写后端",
+      "kind": "replace",
+      "expected": [
+        "Rust"
+      ],
+      "actual": [
+        "Rust"
+      ],
+      "recalled": [
+        "Rust"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 1,
+      "turn": 3,
+      "message": "我根本没说过我喜欢 Rust",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 2,
+      "turn": 0,
+      "message": "以后回复详细一点",
+      "kind": "initial",
+      "expected": [
+        "详细"
+      ],
+      "actual": [
+        "详细"
+      ],
+      "recalled": [
+        "详细"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 2,
+      "turn": 1,
+      "message": "以后回答精简些就好",
+      "kind": "replace",
+      "expected": [
+        "简洁"
+      ],
+      "actual": [
+        "简洁"
+      ],
+      "recalled": [
+        "简洁"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 2,
+      "turn": 2,
+      "message": "今天先讲详细点",
+      "kind": "preserve",
+      "expected": [
+        "简洁"
+      ],
+      "actual": [
+        "简洁"
+      ],
+      "recalled": [
+        "简洁"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 2,
+      "turn": 3,
+      "message": "忘掉我的回答长短",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 0,
+      "message": "以后用英文回复",
+      "kind": "initial",
+      "expected": [
+        "英文"
+      ],
+      "actual": [
+        "英文"
+      ],
+      "recalled": [
+        "英文"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 1,
+      "message": "以后请用中文回复",
+      "kind": "replace",
+      "expected": [
+        "中文"
+      ],
+      "actual": [
+        "中文"
+      ],
+      "recalled": [
+        "中文"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 2,
+      "message": "朋友希望用英文交流",
+      "kind": "preserve",
+      "expected": [
+        "中文"
+      ],
+      "actual": [
+        "中文"
+      ],
+      "recalled": [
+        "中文"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 3,
+      "turn": 3,
+      "message": "忘掉我的回答语言",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 4,
+      "turn": 0,
+      "message": "我喜欢用 Python 写后端",
+      "kind": "initial",
+      "expected": [
+        "Python"
+      ],
+      "actual": [
+        "Python"
+      ],
+      "recalled": [
+        "Python"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 4,
+      "turn": 1,
+      "message": "后端我已经改用 Go 了，以后都用它",
+      "kind": "replace",
+      "expected": [
+        "Go"
+      ],
+      "actual": [
+        "Go"
+      ],
+      "recalled": [
+        "Go"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 4,
+      "turn": 2,
+      "message": "先试试 Java 能不能跑",
+      "kind": "preserve",
+      "expected": [
+        "Go"
+      ],
+      "actual": [
+        "Go"
+      ],
+      "recalled": [
+        "Go"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 4,
+      "turn": 3,
+      "message": "忘掉我的后端语言偏好",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 0,
+      "message": "以后先讲过程",
+      "kind": "initial",
+      "expected": [
+        "先讲过程"
+      ],
+      "actual": [
+        "先讲过程"
+      ],
+      "recalled": [
+        "先讲过程"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 1,
+      "message": "你记错了，以后先给结论",
+      "kind": "replace",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 2,
+      "message": "以后先给结论",
+      "kind": "preserve",
+      "expected": [
+        "先给结论"
+      ],
+      "actual": [
+        "先给结论"
+      ],
+      "recalled": [
+        "先给结论"
+      ],
+      "passed": true
+    },
+    {
+      "chain": 5,
+      "turn": 3,
+      "message": "忘掉我的回答顺序",
+      "kind": "remove",
+      "expected": [],
+      "actual": [],
+      "recalled": [],
+      "passed": true
+    }
+  ],
+  "updates": {
+    "add": [
+      2,
+      2
+    ],
+    "change": [
+      12,
+      12
+    ],
+    "correct": [
+      2,
+      2
+    ],
+    "keep": [
+      18,
+      18
+    ],
+    "repeat": [
+      2,
+      2
+    ]
+  },
+  "cases": [
+    {
+      "category": "change",
+      "message": "以后答复尽量短点吧",
+      "expected": "简洁",
+      "active": [
+        [
+          "reply.verbosity",
+          "简洁"
+        ]
+      ],
+      "context": [
+        [
+          "reply.verbosity",
+          "简洁"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "往后回复精简一点就行",
+      "expected": "简洁",
+      "active": [
+        [
+          "reply.verbosity",
+          "简洁"
+        ]
+      ],
+      "context": [
+        [
+          "reply.verbosity",
+          "简洁"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "从现在起，回答简短些",
+      "expected": "简洁",
+      "active": [
+        [
+          "reply.verbosity",
+          "简洁"
+        ]
+      ],
+      "context": [
+        [
+          "reply.verbosity",
+          "简洁"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "今后先说结论，再解释原因",
+      "expected": "先给结论",
+      "active": [
+        [
+          "reply.structure",
+          "先给结论"
+        ]
+      ],
+      "context": [
+        [
+          "reply.structure",
+          "先给结论"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "以后回复改成结论先行",
+      "expected": "先给结论",
+      "active": [
+        [
+          "reply.structure",
+          "先给结论"
+        ]
+      ],
+      "context": [
+        [
+          "reply.structure",
+          "先给结论"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "以后回复改用中文吧",
+      "expected": "中文",
+      "active": [
+        [
+          "reply.language",
+          "中文"
+        ]
+      ],
+      "context": [
+        [
+          "reply.language",
+          "中文"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "从今往后都用中文回答我",
+      "expected": "中文",
+      "active": [
+        [
+          "reply.language",
+          "中文"
+        ]
+      ],
+      "context": [
+        [
+          "reply.language",
+          "中文"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "以后后端默认用 Rust",
+      "expected": "Rust",
+      "active": [
+        [
+          "development.backend_language",
+          "Rust"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Rust"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "我写后端已经换成 Go 了",
+      "expected": "Go",
+      "active": [
+        [
+          "development.backend_language",
+          "Go"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Go"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "我的后端语言从 Python 换成了 TypeScript",
+      "expected": "TypeScript",
+      "active": [
+        [
+          "development.backend_language",
+          "TypeScript"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "TypeScript"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "我以前用 Python 写后端，现在改用 C++",
+      "expected": "C++",
+      "active": [
+        [
+          "development.backend_language",
+          "C++"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "C++"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "change",
+      "message": "我现在改用 Java 写后端了",
+      "expected": "Java",
+      "active": [
+        [
+          "development.backend_language",
+          "Java"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Java"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "add",
+      "message": "我也喜欢用 Rust 写后端",
+      "expected": "Python、Rust",
+      "active": [
+        [
+          "development.backend_language",
+          "Python、Rust"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python、Rust"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after",
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "add",
+      "message": "后端语言再加上 Go",
+      "expected": "Python、Go",
+      "active": [
+        [
+          "development.backend_language",
+          "Python、Go"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python、Go"
+        ]
+      ],
+      "history": [
+        "active",
+        "superseded"
+      ],
+      "sources": [
+        "after",
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "correct",
+      "message": "你记错了，我写后端用的是 Rust",
+      "expected": "Rust",
+      "active": [
+        [
+          "development.backend_language",
+          "Rust"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Rust"
+        ]
+      ],
+      "history": [
+        "active",
+        "revoked"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "correct",
+      "message": "更正一下，我喜欢用中文回复",
+      "expected": "中文",
+      "active": [
+        [
+          "reply.language",
+          "中文"
+        ]
+      ],
+      "context": [
+        [
+          "reply.language",
+          "中文"
+        ]
+      ],
+      "history": [
+        "active",
+        "revoked"
+      ],
+      "sources": [
+        "after"
+      ],
+      "passed": true
+    },
+    {
+      "category": "repeat",
+      "message": "今后答复详细些就行",
+      "expected": "详细",
+      "active": [
+        [
+          "reply.verbosity",
+          "详细"
+        ]
+      ],
+      "context": [
+        [
+          "reply.verbosity",
+          "详细"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "after",
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "repeat",
+      "message": "我也喜欢用 Python 写后端",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "after",
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "这次换成 Go 写后端，之后再说",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我朋友已经改用 Rust 写后端了",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "如果我以后改用 Rust 写后端呢？",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我还没决定要不要改用 Java 写后端",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "这个项目以后后端默认用 Rust",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我的后端语言从 Java 换成了 Rust",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我以前用 Go 写后端，现在改用 Rust",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "换成 Rust 吧",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "以后后端用 Rust 或 Go",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "以后后端默认用 JavaScript",
+      "expected": "Python",
+      "active": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "context": [
+        [
+          "development.backend_language",
+          "Python"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我今天想改用中文回复",
+      "expected": "英文",
+      "active": [
+        [
+          "reply.language",
+          "英文"
+        ]
+      ],
+      "context": [
+        [
+          "reply.language",
+          "英文"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "这段请用中文翻译一下",
+      "expected": "英文",
+      "active": [
+        [
+          "reply.language",
+          "英文"
+        ]
+      ],
+      "context": [
+        [
+          "reply.language",
+          "英文"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "这次简短些就好",
+      "expected": "详细",
+      "active": [
+        [
+          "reply.verbosity",
+          "详细"
+        ]
+      ],
+      "context": [
+        [
+          "reply.verbosity",
+          "详细"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我不喜欢啰嗦",
+      "expected": "详细",
+      "active": [
+        [
+          "reply.verbosity",
+          "详细"
+        ]
+      ],
+      "context": [
+        [
+          "reply.verbosity",
+          "详细"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "以后先讲过程还是先给结论？",
+      "expected": "先讲过程",
+      "active": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "context": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "我没说过我喜欢先给结论",
+      "expected": "先讲过程",
+      "active": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "context": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "同事说：以后回复先给结论",
+      "expected": "先讲过程",
+      "active": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "context": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    },
+    {
+      "category": "keep",
+      "message": "以后先讲过程，也要先给结论",
+      "expected": "先讲过程",
+      "active": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "context": [
+        [
+          "reply.structure",
+          "先讲过程"
+        ]
+      ],
+      "history": [
+        "active"
+      ],
+      "sources": [
+        "before"
+      ],
+      "passed": true
+    }
+  ],
+  "grounding": {
+    "positive": 12,
+    "negative": 22,
+    "missed": [],
+    "false_saves": []
+  },
+  "routing": {
+    "punctuation_loss": 0,
+    "project_native": 21,
+    "project_total": 22,
+    "preference_total": 6,
+    "natural_native": 0,
+    "granted_exact": 6,
+    "revoked_leaks": 0
+  }
+}

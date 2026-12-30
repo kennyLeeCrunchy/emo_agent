@@ -5,8 +5,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from backend.memory_policy import Candidate, VALUES, canonical, grounded, immediate, settings
-from backend.personal_memory import Create, Evidence, ObservedEvent, Problem, Update, now
+from backend.memory_policy import Candidate, VALUES, canonical, grounded_value, immediate, settings
+from backend.personal_memory import AUTOMATIC_POLICY_VERSION, Create, Evidence, ObservedEvent, Problem, Update, now
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +91,8 @@ class Extraction:
                     m = batch.get(c.message_id)
                     if not src or not m or not m.get("extractable") or src["content"] != m["content"]:
                         continue
-                    if not grounded(c, src["content"]) or immediate(src["content"]):
+                    value = grounded_value(c, src["content"])
+                    if value is None or immediate(src["content"]):
                         continue
                     key = ("fact" if c.slot_key == "career.current_goal" else "preference",
                            c.slot_key + (".tentative" if c.assertion_type == "tentative" else ""))
@@ -100,13 +101,13 @@ class Extraction:
                     if (c.message_id, c.slot_key) in seen:
                         raise ValueError("ambiguous duplicate")
                     seen.add((c.message_id, c.slot_key))
-                    self._merge(user, sid, src, "save", c.slot_key, canonical(c.slot_key, c.value),
+                    self._merge(user, sid, src, "save", c.slot_key, value,
                                 tentative=c.assertion_type == "tentative", direct=False)
                 # A later successful window may not jump an earlier unprocessed message.
                 if eligible.keys() <= batch.keys():
                     self.db.execute(
-                        "INSERT OR REPLACE INTO memory_extraction_progress VALUES (?,?,?,'p3.4',?)",
-                        (user, sid, end, now()),
+                        "INSERT OR REPLACE INTO memory_extraction_progress VALUES (?,?,?,?,?)",
+                        (user, sid, end, AUTOMATIC_POLICY_VERSION, now()),
                     )
         except (ValueError, Problem, sqlite3.Error):
             log.warning("Memory extraction batch skipped", exc_info=False)
@@ -114,13 +115,13 @@ class Extraction:
     def on_message(self, user, sid, message, *, web=False, voice=False):
         if not message:
             return None
-        action = immediate(message["content"])
-        if not web and not action:
+        change = immediate(message["content"])
+        if not web and not change:
             return None
         try:
             with self.store.transaction():
                 policy, cutoff = settings(self.db, user)
-                if not policy.auto_save and (not action or action[0] == "save"):
+                if not policy.auto_save and (not change or change.action in ("save", "add")):
                     return None
                 start = self._cursor(user, sid, cutoff)
                 mid = message["id"]
@@ -135,14 +136,15 @@ class Extraction:
                 src = self._eligible(user, sid, mid - 1, mid).get(mid)
                 if not src or src["content"] != message["content"]:
                     return "skipped"
-                if voice and action[0] != "save":
+                if voice and (change.action != "save" or change.previous):
                     return "clarify"
-                return self._merge(user, sid, src, *action, direct=True)
+                return self._merge(user, sid, src, change.action, change.key, change.value,
+                                   previous=change.previous, direct=True)
         except (ValueError, Problem, sqlite3.Error):
             log.warning("Immediate memory update skipped")
             return "skipped"
 
-    def _merge(self, user, sid, src, action, key, value, *, direct, tentative=False):
+    def _merge(self, user, sid, src, action, key, value, *, direct, tentative=False, previous=None):
         mid = src["id"]
         kind = "fact" if key == "career.current_goal" else "preference"
         stage = tentative or kind == "fact"
@@ -165,7 +167,7 @@ class Extraction:
                 return "skipped"
             data.update(lifetime="stage", valid_until=expiry)
         if not prior:
-            if action != "save":
+            if action != "save" or previous is not None:
                 return "clarify"
             self.store.write(user, Create(kind=kind, slot_key=key, **data), producer="rule")
             return "saved"
@@ -180,6 +182,17 @@ class Extraction:
             return "forgotten"
         if not active:
             return "clarify"
+        if previous is not None and active["content"] != previous:
+            return "mismatch"
+        if direct and action in ("save", "add") and not canonical(key, active["content"]):
+            # A free-form owner entry may contain exceptions the closed vocabulary cannot represent.
+            return "clarify"
+        if action == "add":
+            current = canonical(key, active["content"])
+            if current is None or active["lifetime"] != "long" or active["valid_until"]:
+                return "clarify"
+            value = current if value in current.split("、") else canonical(key, current + "、" + value)
+            data["content"] = value
         if action == "deny":
             if active["content"] != value:
                 return "clarify"
@@ -192,7 +205,19 @@ class Extraction:
         # Ambiguous summary-only conflicts cannot replace an established decision.
         if not direct or (active["assertion_type"] == "tentative" and not tentative):
             return "skipped"
-        self.store.write(user, update, item, producer="rule")
+        written = self.store.write(user, update, item, producer="rule")
+        if action == "add":
+            # The new statement only establishes the added language. Retain the
+            # evidence for the rest of the set in the same outer transaction.
+            self.db.execute(
+                """INSERT INTO memory_sources
+                   (user_id,item_id,revision,source_id,source_kind,source_ref,session_id,
+                    source_version,producer,captured_at)
+                   SELECT user_id,item_id,?,source_id,source_kind,source_ref,session_id,
+                          source_version,producer,captured_at
+                   FROM memory_sources WHERE user_id=? AND item_id=? AND revision=?""",
+                (written["revision"], user, item, active["revision"]),
+            )
         return "saved"
 
     def on_report(self, user, sid, call_id):

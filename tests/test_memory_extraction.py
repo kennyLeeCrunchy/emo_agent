@@ -93,7 +93,7 @@ def test_short_turns_version_and_sources(m):
     chat(m, "以后回答我先给结论，不要啰嗦。")
     first, = rows(m)
     assert first["decision_by"] == "rule" and first["assertion_type"] == "explicit"
-    assert first["policy_version"] == "p3.4"
+    assert first["policy_version"] == "p3.6.3"
     chat(m, "以后先给结论", "new")
     assert len(m.personal.sources("u", first["item_id"])) == 2
     chat(m, "这次详细讲")
